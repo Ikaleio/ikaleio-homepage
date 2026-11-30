@@ -8,10 +8,10 @@ import {
 
 type Theme = "light" | "dark";
 
-// Matches --background in app.css.
+// Matches --chatcn-bg in app.css.
 export const themeColors: Record<Theme, string> = {
-  light: "#fafafa",
-  dark: "#09090b",
+  light: "#f4ede1",
+  dark: "#1e1e1e",
 };
 
 function applyTheme(theme: Theme) {

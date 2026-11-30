@@ -17,9 +17,9 @@ export function parseLanguageCookie(cookieHeader: string | null): Language {
 export const translations = {
   zh: {
     heroName: "Ikaleio",
-    heroTitle: "学生 / 独立开发者",
-    heroBio: "来自中国的大学生，前 OIer，具有全栈开发和运维经验。",
-    heroStack: "TypeScript / React / Bun / Docker / Python",
+    heroTitle: "He / His",
+    heroBio: "爱好计算机科学的大学生，具有一定 SWE 和 AI 方向经验。",
+    heroImageAlt: "插画：夕阳下的列车车厢里，抱着书的白发猫耳少女",
     projectsTitle: "项目",
     projectsSubtitle: "近期开源项目",
     contactTitle: "联系我",
@@ -31,10 +31,11 @@ export const translations = {
   },
   en: {
     heroName: "Ikaleio",
-    heroTitle: "Student / Indie Developer",
+    heroTitle: "He / His",
     heroBio:
-      "A college student from China. Former OIer with full-stack development and DevOps experience.",
-    heroStack: "TypeScript / React / Bun / Docker / Python",
+      "A college student who loves computer science, with some experience in SWE and AI.",
+    heroImageAlt:
+      "Illustration: a white-haired cat-eared girl holding a book in a train carriage at sunset",
     projectsTitle: "Projects",
     projectsSubtitle: "Recent open-source work",
     contactTitle: "Contact",

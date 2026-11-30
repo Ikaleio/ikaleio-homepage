@@ -1,80 +1,60 @@
-import { motion } from "framer-motion";
-import { useLanguage } from "~/hooks/use-language";
+import { ArrowUpRight } from "lucide-react";
 import { SectionReveal, RevealItem } from "~/components/section-reveal";
-import { Github, Send, Mail } from "lucide-react";
+import { useLanguage } from "~/hooks/use-language";
 
 export function ContactSection() {
   const { t } = useLanguage();
 
   const links = [
-    {
-      icon: Github,
-      label: t("contactGithub"),
-      href: "https://github.com/Ikaleio",
-    },
-    {
-      icon: Send,
-      label: t("contactTelegram"),
-      href: "https://t.me/Ikaleio",
-    },
-    {
-      icon: Mail,
-      label: t("contactEmail"),
-      href: "mailto:me@ikale.io",
-    },
+    { label: t("contactGithub"), value: "github.com/Ikaleio", href: "https://github.com/Ikaleio" },
+    { label: t("contactTelegram"), value: "t.me/Ikaleio", href: "https://t.me/Ikaleio" },
+    { label: t("contactEmail"), value: "me@ikale.io", href: "mailto:me@ikale.io" },
   ];
 
   return (
-    <section className="mx-auto w-full max-w-2xl px-6 py-24">
-      <SectionReveal className="flex flex-col items-center gap-8 text-center">
-        <RevealItem>
-          <h2
-            data-smash-target
-            className="font-serif text-3xl font-bold tracking-tight md:text-4xl"
-          >
-            {t("contactTitle")}
-          </h2>
-        </RevealItem>
-        <RevealItem>
-          <p data-smash-target className="text-muted-foreground">
-            {t("contactSubtitle")}
-          </p>
+    <section className="mx-auto w-full max-w-6xl px-6 py-20 md:px-10">
+      <SectionReveal>
+        <RevealItem className="mb-8">
+          <div data-smash-target>
+            <p className="hud-label">{"// contact"}</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+              {t("contactTitle")}
+            </h2>
+            <p className="mt-1 text-sm text-chatcn-fg-muted">{t("contactSubtitle")}</p>
+          </div>
         </RevealItem>
 
-        <RevealItem className="flex flex-wrap justify-center gap-4">
+        <div className="border-t border-chatcn-border">
           {links.map((link) => {
-            const isWebLink = link.href.startsWith("https://");
+            const external = link.href.startsWith("https://");
             return (
-              <motion.a
-                data-smash-target
-                key={link.label}
-                href={link.href}
-                target={isWebLink ? "_blank" : undefined}
-                rel={isWebLink ? "noopener noreferrer" : undefined}
-                className="flex items-center gap-2 rounded-full border border-border bg-card/50 px-5 py-2.5 text-sm font-medium text-foreground backdrop-blur-sm transition-colors hover:border-primary/50 hover:text-primary"
-                whileHover={{ y: -2, scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: "spring", stiffness: 400, damping: 25 }}
-              >
-                <link.icon className="h-4 w-4" />
-                {link.label}
-              </motion.a>
+              <RevealItem key={link.href} className="border-b border-chatcn-border">
+                <a
+                  data-smash-target
+                  href={link.href}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
+                  className="group flex items-center gap-4 py-4 text-sm transition-colors hover:text-chatcn-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chatcn-accent"
+                >
+                  <span className="hud-label w-24 shrink-0 group-hover:text-chatcn-accent">
+                    {link.label}
+                  </span>
+                  <span className="truncate">{link.value}</span>
+                  <ArrowUpRight className="ms-auto size-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </RevealItem>
             );
           })}
-        </RevealItem>
+        </div>
       </SectionReveal>
 
-      {/* Footer */}
-      <motion.footer
+      <footer
         data-smash-target
-        className="mt-24 pb-8 text-center text-xs text-muted-foreground"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ delay: 0.3 }}
+        className="mt-20 flex justify-between text-xs text-chatcn-fg-subtle"
       >
-        <p>{t("madeWith")}</p>
-      </motion.footer>
+        <span>© {new Date().getFullYear()} Ikaleio</span>
+        <span>{t("madeWith")}</span>
+      </footer>
     </section>
   );
 }

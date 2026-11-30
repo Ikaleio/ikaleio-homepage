@@ -1,8 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { motion, useAnimation } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
+import { siBun, siDocker, siReact, siRust, siTypescript } from "simple-icons";
 import { useLanguage } from "~/hooks/use-language";
 import { RiseIn } from "~/components/section-reveal";
-import { Github, Send } from "lucide-react";
+import { DitherScene } from "~/components/dither-scene";
+import { DitherReveal } from "~/components/ui/chatcn/pro/dither-reveal";
+import { TextScramble } from "~/components/ui/chatcn/pro/text-scramble";
+
+const techStack = [siTypescript, siReact, siBun, siRust, siDocker];
+
+// Matches Tailwind's `md` breakpoint, where the hero goes side by side and takes the wide plate.
+const WIDE = "(min-width: 768px)";
+
+/** True on wide screens, false on narrow ones, null during SSR. */
+function useWideLayout() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = matchMedia(WIDE);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => matchMedia(WIDE).matches,
+    () => null
+  );
+}
 
 const shardShapes = [
   { clip: "polygon(0 0, 50% 0, 56% 43%, 0 33%)", center: [25, 19] },
@@ -60,9 +88,9 @@ function createImpactBurst(pageX: number, pageY: number) {
     height: "10px",
     marginLeft: "-5px",
     marginTop: "-5px",
-    border: "1px solid hsl(var(--primary) / 0.8)",
+    border: "1px solid color-mix(in oklch, var(--chatcn-accent) 80%, transparent)",
     borderRadius: "999px",
-    boxShadow: "0 0 14px hsl(var(--primary) / 0.65)",
+    boxShadow: "0 0 14px color-mix(in oklch, var(--chatcn-accent) 65%, transparent)",
     pointerEvents: "none",
     zIndex: "9999",
   });
@@ -86,7 +114,7 @@ function createImpactBurst(pageX: number, pageY: number) {
       width: `${2 + (index % 2)}px`,
       height: `${2 + (index % 2)}px`,
       borderRadius: "999px",
-      background: "hsl(var(--foreground) / 0.8)",
+      background: "color-mix(in oklch, var(--chatcn-fg) 80%, transparent)",
       pointerEvents: "none",
       zIndex: "9999",
     });
@@ -152,7 +180,7 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
       inset: "0",
       clipPath: clip,
       willChange: "transform, opacity, filter",
-      filter: "drop-shadow(0 0 1px hsl(var(--primary) / 0.4))",
+      filter: "drop-shadow(0 0 1px color-mix(in oklch, var(--chatcn-accent) 40%, transparent))",
     });
     shard.appendChild(clone);
     layer.appendChild(shard);
@@ -174,7 +202,7 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
         {
           transform: `translate3d(${horizontal}px, ${vertical}px, 0) rotate(${rotation}deg) scale(0.96)`,
           opacity: 0,
-          filter: "drop-shadow(0 4px 3px hsl(var(--background) / 0.55)) blur(1.5px)",
+          filter: "drop-shadow(0 4px 3px color-mix(in oklch, var(--chatcn-bg) 55%, transparent)) blur(1.5px)",
         },
       ],
       {
@@ -201,7 +229,8 @@ export function HeroSection() {
   const [easterEggActive, setEasterEggActive] = useState(false);
   const easterEggActiveRef = useRef(false);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const avatarRef = useRef<HTMLImageElement>(null);
+  const avatarRef = useRef<HTMLDivElement>(null);
+  const wide = useWideLayout();
 
   const handleDoubleClick = async () => {
     if (isSpinning || easterEggActiveRef.current) return;
@@ -375,94 +404,100 @@ export function HeroSection() {
     };
   }, []);
 
+  const links = [
+    { label: "GitHub", href: "https://github.com/Ikaleio" },
+    { label: "Telegram", href: "https://t.me/Ikaleio" },
+  ];
+  const plate = wide === null ? null : wide ? "wide" : "tall";
+
   return (
-    <section className="flex min-h-[85vh] flex-col items-center justify-center px-6 py-24">
-      <div className="flex max-w-2xl flex-col items-center gap-6 text-center">
-        {/* Avatar */}
-        <RiseIn index={0}>
-          <motion.img
+    <section className="mx-auto grid min-h-svh w-full max-w-6xl content-center items-center gap-10 px-6 pt-24 pb-16 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-14 md:px-10">
+      <RiseIn index={1} className="md:order-2">
+        <DitherScene
+          src={plate ? `/images/hero-${plate}.webp` : undefined}
+          maskSrc={plate ? `/images/hero-${plate}-mask.webp` : undefined}
+          alt={t("heroImageAlt")}
+          pixelSize={4}
+          className="hero-plate aspect-[4/5] w-full md:aspect-[3456/2240]"
+        />
+      </RiseIn>
+
+      <RiseIn index={0} className="flex flex-col gap-5 md:order-1">
+        <p className="hud-label">{"// whoami"}</p>
+
+        <div className="flex items-center gap-4">
+          <motion.div
             ref={avatarRef}
-            src="/images/avatar.jpg"
-            alt="Ikaleio"
-            className="relative z-[9999] h-28 w-28 cursor-pointer rounded-full border-2 border-border object-cover shadow-lg select-none"
-            whileHover={easterEggActive ? undefined : { scale: 1.05 }}
+            className="relative z-[9999] size-14 shrink-0 cursor-pointer rounded-full select-none"
+            whileHover={easterEggActive ? undefined : { scale: 1.06 }}
             animate={avatarControls}
             onClick={handleClick}
             onDoubleClick={handleDoubleClick}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
-          />
-        </RiseIn>
+          >
+            <DitherReveal
+              src="/images/avatar.jpg"
+              alt="Ikaleio"
+              aspectRatio="1:1"
+              announcement={false}
+              className="size-full rounded-full"
+            />
+          </motion.div>
+          <div className="min-w-0">
+            <TextScramble
+              as="h1"
+              data-smash-target
+              text={t("heroName")}
+              className="text-4xl font-semibold tracking-tight"
+            />
+            <p data-smash-target className="mt-1 text-sm text-chatcn-fg-muted">
+              {t("heroTitle")}
+            </p>
+          </div>
+        </div>
 
-        {/* Name with shimmer */}
-        <RiseIn index={1}>
-          <h1
-            data-smash-target
-            className="text-shimmer font-serif text-5xl font-bold tracking-tight md:text-6xl"
-          >
-            {t("heroName")}
-          </h1>
-        </RiseIn>
+        <p
+          data-smash-target
+          className="max-w-md text-sm leading-relaxed text-pretty text-chatcn-fg-muted"
+        >
+          {t("heroBio")}
+        </p>
+        <div data-smash-target className="flex items-center gap-3">
+          <span aria-hidden className="text-xs text-chatcn-accent">
+            &gt;
+          </span>
+          <ul aria-label="Tech stack" className="flex items-center gap-3">
+            {techStack.map((icon) => (
+              <li key={icon.slug}>
+                <svg
+                  role="img"
+                  viewBox="0 0 24 24"
+                  className="size-4 fill-chatcn-fg-subtle transition-colors hover:fill-chatcn-fg"
+                >
+                  <title>{icon.title}</title>
+                  <path d={icon.path} />
+                </svg>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        {/* Title */}
-        <RiseIn index={2}>
-          <p
-            data-smash-target
-            className="text-readable text-lg font-medium text-muted-foreground md:text-xl"
-          >
-            {t("heroTitle")}
-          </p>
-        </RiseIn>
-
-        {/* Bio */}
-        <RiseIn index={3}>
-          <p
-            data-smash-target
-            className="text-readable max-w-lg text-balance leading-relaxed text-foreground/80"
-          >
-            {t("heroBio")}
-          </p>
-        </RiseIn>
-
-        {/* Tech stack */}
-        <RiseIn index={4}>
-          <p
-            data-smash-target
-            className="text-readable font-mono text-sm tracking-wide text-muted-foreground"
-          >
-            {t("heroStack")}
-          </p>
-        </RiseIn>
-
-        {/* Social icons */}
-        <RiseIn index={5} className="flex gap-3 pt-2">
-          <motion.a
-            data-smash-target
-            href="https://github.com/Ikaleio"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:text-primary"
-            whileHover={{ y: -3, scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 500, damping: 25 }}
-            aria-label="GitHub"
-          >
-            <Github className="h-5 w-5" />
-          </motion.a>
-          <motion.a
-            data-smash-target
-            href="https://t.me/Ikaleio"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-primary hover:text-primary"
-            whileHover={{ y: -3, scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 500, damping: 25 }}
-            aria-label="Telegram"
-          >
-            <Send className="h-5 w-5" />
-          </motion.a>
-        </RiseIn>
-      </div>
+        <div className="flex gap-2">
+          {links.map((link) => (
+            <a
+              key={link.label}
+              data-smash-target
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hud-chip"
+            >
+              {link.label}
+              <ArrowUpRight className="size-3.5" />
+            </a>
+          ))}
+        </div>
+      </RiseIn>
     </section>
   );
 }

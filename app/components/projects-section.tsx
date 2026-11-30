@@ -1,122 +1,74 @@
-import { motion } from "framer-motion";
+import { ArrowUpRight, Star } from "lucide-react";
+import { SectionReveal, RevealItem } from "~/components/section-reveal";
 import { useLanguage } from "~/hooks/use-language";
-import {
-  useShaderSpotlight,
-} from "~/components/shader-background";
 import type { GitHubRepo } from "~/lib/github.server";
-import { Star, ExternalLink } from "lucide-react";
-import { useCallback } from "react";
 
-interface ProjectCardProps {
-  repo: GitHubRepo;
-  index: number;
-}
-
-function ProjectCard({ repo, index }: ProjectCardProps) {
-  const { setSpotlight, clearSpotlight } = useShaderSpotlight();
-
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent) => {
-      const x = e.clientX / window.innerWidth;
-      const y = 1 - e.clientY / window.innerHeight;
-      setSpotlight(x, y);
-    },
-    [setSpotlight]
-  );
-
-  const handleMouseLeave = useCallback(() => {
-    clearSpotlight();
-  }, [clearSpotlight]);
-
-  return (
-    <motion.a
-      data-smash-target
-      href={repo.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group relative flex flex-col gap-3 rounded-lg border border-border bg-card/50 p-5 backdrop-blur-sm transition-colors hover:border-primary/50 hover:bg-card/80"
-      initial={{ opacity: 0, y: 30, filter: "blur(4px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{
-        type: "spring",
-        stiffness: 100,
-        damping: 20,
-        delay: index * 0.08,
-      }}
-      whileHover={{ y: -6, scale: 1.02 }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-    >
-      {/* Repo name + external link */}
-      <div className="flex items-center justify-between">
-        <h3 className="font-sans text-base font-semibold text-foreground">
-          {repo.name}
-        </h3>
-        <ExternalLink className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-      </div>
-
-      {/* Description */}
-      {repo.description && (
-        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-          {repo.description}
-        </p>
-      )}
-
-      {/* Meta: language + stars */}
-      <div className="mt-auto flex items-center gap-4 pt-2 text-xs text-muted-foreground">
-        {repo.language && (
-          <span className="flex items-center gap-1.5">
-            <span
-              className="inline-block h-3 w-3 rounded-full"
-              style={{
-                backgroundColor: repo.language.color ?? "#6b7280",
-              }}
-            />
-            {repo.language.name}
-          </span>
-        )}
-        {repo.stars > 0 && (
-          <span className="flex items-center gap-1">
-            <Star className="h-3.5 w-3.5" />
-            {repo.stars}
-          </span>
-        )}
-      </div>
-    </motion.a>
-  );
-}
-
-interface ProjectsSectionProps {
-  repos: GitHubRepo[];
-}
-
-export function ProjectsSection({ repos }: ProjectsSectionProps) {
+export function ProjectsSection({ repos }: { repos: GitHubRepo[] }) {
   const { t } = useLanguage();
 
   if (repos.length === 0) return null;
 
   return (
-    <section className="mx-auto w-full max-w-4xl px-6 py-24">
-      <motion.div
-        data-smash-target
-        initial={{ opacity: 0, y: 30 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ type: "spring", stiffness: 100, damping: 20 }}
-        className="mb-10 text-center"
-      >
-        <h2 className="font-serif text-3xl font-bold tracking-tight md:text-4xl">
-          {t("projectsTitle")}
-        </h2>
-        <p className="mt-2 text-muted-foreground">{t("projectsSubtitle")}</p>
-      </motion.div>
+    <section className="mx-auto w-full max-w-6xl px-6 py-20 md:px-10">
+      <SectionReveal>
+        <RevealItem className="mb-8">
+          <div data-smash-target>
+            <p className="hud-label">{"// projects"}</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+              {t("projectsTitle")}
+            </h2>
+            <p className="mt-1 text-sm text-chatcn-fg-muted">{t("projectsSubtitle")}</p>
+          </div>
+        </RevealItem>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {repos.map((repo, i) => (
-          <ProjectCard key={repo.name} repo={repo} index={i} />
-        ))}
-      </div>
+        <div className="grid border-t border-l border-chatcn-border sm:grid-cols-2 lg:grid-cols-3">
+          {repos.map((repo, index) => (
+            <RevealItem key={repo.name} className="border-r border-b border-chatcn-border">
+              <a
+                data-smash-target
+                href={repo.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex h-full flex-col gap-3 p-5 transition-colors hover:bg-chatcn-bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-chatcn-accent"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="truncate text-sm font-medium transition-colors group-hover:text-chatcn-accent">
+                    {repo.name}
+                  </h3>
+                  <span className="hud-label tabular-nums">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
+
+                {repo.description && (
+                  <p className="line-clamp-2 text-xs leading-relaxed text-chatcn-fg-muted">
+                    {repo.description}
+                  </p>
+                )}
+
+                <div className="mt-auto flex items-center gap-4 pt-2 text-xs text-chatcn-fg-subtle">
+                  {repo.language && (
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className="size-2"
+                        style={{ backgroundColor: repo.language.color ?? "currentColor" }}
+                      />
+                      {repo.language.name}
+                    </span>
+                  )}
+                  {repo.stars > 0 && (
+                    <span className="flex items-center gap-1 tabular-nums">
+                      <Star className="size-3" />
+                      {repo.stars}
+                    </span>
+                  )}
+                  <ArrowUpRight className="ms-auto size-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
+                </div>
+              </a>
+            </RevealItem>
+          ))}
+        </div>
+      </SectionReveal>
     </section>
   );
 }

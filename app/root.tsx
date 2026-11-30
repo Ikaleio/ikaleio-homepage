@@ -37,7 +37,7 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap",
   },
   { rel: "stylesheet", href: stylesheet },
   { rel: "manifest", href: "/manifest.webmanifest" },
@@ -59,7 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang={htmlLang[language]}
-      className="dark bg-background"
+      className="dark bg-chatcn-bg"
       suppressHydrationWarning
     >
       <head>
@@ -116,10 +116,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
-      <h1 className="font-serif text-4xl font-bold">{message}</h1>
-      <p className="mt-4 text-muted-foreground">{details}</p>
+      <h1 className="text-4xl font-semibold">{message}</h1>
+      <p className="mt-4 text-chatcn-fg-muted">{details}</p>
       {stack && (
-        <pre className="mt-8 w-full max-w-2xl overflow-x-auto rounded-lg bg-muted p-4 text-sm">
+        <pre className="mt-8 w-full max-w-2xl overflow-x-auto border border-chatcn-border bg-chatcn-inset p-4 text-sm">
           <code>{stack}</code>
         </pre>
       )}

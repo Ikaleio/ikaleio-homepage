@@ -46,12 +46,15 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function loader({ request }: Route.LoaderArgs) {
-  return { language: parseLanguageCookie(request.headers.get("Cookie")) };
+  return {
+    language: parseLanguageCookie(request.headers.get("Cookie")),
+    trackPageviews: new URL(request.url).hostname === "ikale.io",
+  };
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const language =
-    useRouteLoaderData<typeof loader>("root")?.language ?? defaultLanguage;
+  const data = useRouteLoaderData<typeof loader>("root");
+  const language = data?.language ?? defaultLanguage;
 
   return (
     <html
@@ -69,6 +72,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
         <Meta />
         <Links />
+        {data?.trackPageviews && (
+          <script defer src="https://a.ika.zip/kohakudama.js" data-site-id="7b994474e2b9" />
+        )}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-screen">

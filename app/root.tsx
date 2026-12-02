@@ -41,7 +41,7 @@ export const links: Route.LinksFunction = () => [
   },
   { rel: "stylesheet", href: stylesheet },
   { rel: "manifest", href: "/manifest.webmanifest" },
-  { rel: "icon", href: "/favicon.ico" },
+  { rel: "icon", href: "/favicon.ico?v=2", sizes: "16x16 32x32 48x48 64x64" },
   { rel: "apple-touch-icon", href: "/icons/icon-192.png" },
 ];
 

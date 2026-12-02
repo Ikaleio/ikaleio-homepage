@@ -9,8 +9,17 @@ export function NavHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-chatcn-bg/80 backdrop-blur-sm">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6 md:px-10">
-        <a href="/" className="text-sm font-medium">
-          ikaleio<span className="text-chatcn-accent">_</span>
+        <a href="/" className="inline-flex items-center gap-2 text-sm font-medium">
+          <img
+            src="/images/avatar.jpg"
+            alt=""
+            width={28}
+            height={28}
+            className="rounded-full"
+          />
+          <span>
+            ikaleio<span className="text-chatcn-accent">_</span>
+          </span>
         </a>
 
         <div className="flex items-center gap-2">

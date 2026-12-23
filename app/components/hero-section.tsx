@@ -13,6 +13,7 @@ import { RiseIn } from "~/components/section-reveal";
 import { DitherScene } from "~/components/dither-scene";
 import { DitherReveal } from "~/components/ui/chatcn/pro/dither-reveal";
 import { TextScramble } from "~/components/ui/chatcn/pro/text-scramble";
+import { ditherIn } from "~/lib/dither-in";
 
 const techStack = [siTypescript, siReact, siBun, siRust, siDocker];
 
@@ -143,6 +144,7 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
   const scrollX = window.scrollX;
   const impactClientX = Math.max(rect.left, Math.min(avatarCenterX, rect.right));
   const impactRatio = (impactClientX - rect.left) / rect.width;
+  const canvases = el.querySelectorAll("canvas");
 
   el.style.visibility = "hidden";
 
@@ -163,6 +165,10 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
     const clone = el.cloneNode(true) as HTMLElement;
     clone.removeAttribute("id");
     clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    // cloneNode leaves canvases blank.
+    clone.querySelectorAll("canvas").forEach((canvas, i) => {
+      canvas.getContext("2d")?.drawImage(canvases[i], 0, 0);
+    });
     Object.assign(clone.style, {
       position: "absolute",
       inset: "0",
@@ -396,6 +402,39 @@ export function HeroSection() {
       animateScrollTo(maximumScroll, exitDuration * 1000),
     ]);
     impactShake(11, 420);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await animateScrollTo(0, 900);
+
+    // The avatar drops back in from above the page, and its landing restores what it broke.
+    avatarControls.set({
+      y: -(avatarStartY + avatarRect.height),
+      rotate: -540,
+      opacity: 1,
+    });
+    await avatarControls.start({
+      y: 0,
+      rotate: 0,
+      transition: {
+        y: { duration: 0.6, ease: [0.4, 0, 1, 1] },
+        rotate: { duration: 0.6, ease: "linear" },
+      },
+    });
+    createImpactBurst(
+      avatarCenterX + window.scrollX,
+      avatarStartY + avatarRect.height
+    );
+    impactShake(8, 320);
+    ditherIn(
+      targets.map((target) => target.element),
+      { x: avatarCenterX, y: avatarCenterY - window.scrollY }
+    );
+    await avatarControls.start({
+      y: [0, -14, 0, -4, 0],
+      transition: { duration: 0.5, ease: "easeOut" },
+    });
+
+    easterEggActiveRef.current = false;
+    setEasterEggActive(false);
   }, [avatarControls]);
 
   useEffect(() => {

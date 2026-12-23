@@ -1,17 +1,27 @@
 export type Language = "zh" | "en";
 
-export const defaultLanguage: Language = "zh";
+export const defaultLanguage: Language = "en";
 
 export const languageCookie = "lang";
 
 export const htmlLang: Record<Language, string> = { zh: "zh-CN", en: "en" };
 
-export function parseLanguageCookie(cookieHeader: string | null): Language {
-  const value = cookieHeader
+/** The language the visitor switched to, or else the one their browser prefers. */
+export function detectLanguage(headers: Headers): Language {
+  const chosen = headers
+    .get("Cookie")
     ?.split(";")
     .map((part) => part.trim().split("="))
     .find(([name]) => name === languageCookie)?.[1];
-  return value === "zh" || value === "en" ? value : defaultLanguage;
+  if (chosen === "zh" || chosen === "en") return chosen;
+
+  // Browsers list languages in order of preference.
+  const preferred = headers
+    .get("Accept-Language")
+    ?.split(",")
+    .map((tag) => tag.trim().slice(0, 2).toLowerCase())
+    .find((tag) => tag === "zh" || tag === "en");
+  return preferred === "zh" ? "zh" : defaultLanguage;
 }
 
 export const translations = {

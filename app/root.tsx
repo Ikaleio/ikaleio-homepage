@@ -13,7 +13,7 @@ import type { Route } from "./+types/root";
 import stylesheet from "./app.css?url";
 import { ThemeProvider, themeColors } from "~/hooks/use-theme";
 import { LanguageProvider } from "~/hooks/use-language";
-import { defaultLanguage, htmlLang, parseLanguageCookie } from "~/lib/i18n";
+import { defaultLanguage, detectLanguage, htmlLang } from "~/lib/i18n";
 
 // Runs before first paint to apply the stored or system theme without a flash.
 const themeScript = `(function () {
@@ -47,7 +47,7 @@ export const links: Route.LinksFunction = () => [
 
 export function loader({ request }: Route.LoaderArgs) {
   return {
-    language: parseLanguageCookie(request.headers.get("Cookie")),
+    language: detectLanguage(request.headers),
     trackPageviews: new URL(request.url).hostname === "ikale.io",
   };
 }

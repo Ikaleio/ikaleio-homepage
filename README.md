@@ -47,6 +47,10 @@ Dubias 单独占一屏，文案在 `app/lib/i18n.ts`，星数从 GitHub 获取�
 
 各模型写每个数的次数由服务端从 lm.ikale.io 公开的 `bank_index.json` 获取，每小时最多一次。`app/lib/dubias-fingerprints.json` 决定展示哪些模型和顺序，同时是取不到数据时的备份；新增模型时，`counts` 从 `bank_index.json` 里抄，`reply` 从 Dubias 仓库的 `data/unified_reference.jsonl` 里挑一条完整回答，控制在 312 个数以内，否则换模型前写不完。
 
+## 分享封面
+
+`public/images/cover.png` 是链接卡片的封面，由首屏插画和蒙版离线抖动而成，点比首屏粗，缩小后仍看得清。换插画时要重新生成。页面特意不写 `description`，否则链接卡片会把它显示出来。
+
 ## 项目列表
 
 「更多项目」区自动展示 GitHub 主页上**置顶（pinned）**的仓库，最多 6 个，其中 Dubias 不重复展示。想换展示内容，去 GitHub 主页调整置顶即可，不用改代码。

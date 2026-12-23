@@ -37,13 +37,23 @@ uvx --with onnxruntime --from "rembg[cli]" rembg i -m birefnet-general -om in.pn
 cwebp -q 90 -resize 1000 0 mask.png -o public/images/hero-wide-mask.webp
 ```
 
+## Dubias
+
+Dubias 单独占一屏，文案在 `app/lib/i18n.ts`，星数从 GitHub 获取。
+
+指纹图（`app/components/dither-fingerprint.tsx`）用的是 Dubias 参考库里的真实数据：1 到 355 顺时针绕一圈，模型越常写某个数，纹路就在那个方向鼓得越高。换模型时，指针从 1 扫到 355，扫过的地方换成新模型的纹路。每枚指纹按自己最强的偏好放大，倍数看图下的数字。
+
+背景里的数字（`app/components/number-field.tsx`）照抄当前模型在参考库里的一条真实回答，顺序不变，橙色是它最爱写的数。带 `data-quiet` 的元素周围不写数字。
+
+各模型写每个数的次数由服务端从 lm.ikale.io 公开的 `bank_index.json` 获取，每小时最多一次。`app/lib/dubias-fingerprints.json` 决定展示哪些模型和顺序，同时是取不到数据时的备份；新增模型时，`counts` 从 `bank_index.json` 里抄，`reply` 从 Dubias 仓库的 `data/unified_reference.jsonl` 里挑一条完整回答，控制在 312 个数以内，否则换模型前写不完。
+
 ## 项目列表
 
-「项目」区自动展示 GitHub 主页上**置顶（pinned）**的仓库，最多 6 个。想换展示内容，去 GitHub 主页调整置顶即可，不用改代码。
+「更多项目」区自动展示 GitHub 主页上**置顶（pinned）**的仓库，最多 6 个，其中 Dubias 不重复展示。想换展示内容，去 GitHub 主页调整置顶即可，不用改代码。
 
 数据通过 GitHub GraphQL API 获取，服务端需要环境变量 `GITHUB_TOKEN`：
 
 - 在 GitHub 创建一个 classic token，不勾选任何 scope，过期时间选 No expiration；
 - 在 Vercel 项目 Settings → Environment Variables 中添加 `GITHUB_TOKEN`。
 
-未配置 token 或请求失败时，「项目」区会隐藏，页面其他部分不受影响。结果在每个服务端实例内缓存 1 小时。
+结果在每个服务端实例内缓存 1 小时。请求失败时沿用上一次的结果；从未成功过（例如未配置 token）时，「更多项目」区和 Dubias 的星数会隐藏，页面其他部分不受影响。

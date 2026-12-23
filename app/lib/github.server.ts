@@ -1,3 +1,5 @@
+import { cached } from "~/lib/cached.server";
+
 export interface GitHubRepo {
   name: string;
   description: string | null;
@@ -6,9 +8,16 @@ export interface GitHubRepo {
   language: { name: string; color: string | null } | null;
 }
 
-interface PinnedReposResponse {
+export interface GitHubData {
+  /** Pinned repositories, without Dubias. */
+  repos: GitHubRepo[];
+  dubiasStars: number | null;
+}
+
+interface GitHubResponse {
   data?: {
     user: {
+      dubias: { stargazerCount: number } | null;
       pinnedItems: {
         nodes: Array<{
           name: string;
@@ -23,9 +32,10 @@ interface PinnedReposResponse {
   errors?: Array<{ message: string }>;
 }
 
-const PINNED_REPOS_QUERY = `
+const QUERY = `
   query {
     user(login: "Ikaleio") {
+      dubias: repository(name: "dubias") { stargazerCount }
       pinnedItems(first: 6, types: REPOSITORY) {
         nodes {
           ... on Repository {
@@ -41,53 +51,43 @@ const PINNED_REPOS_QUERY = `
   }
 `;
 
-const CACHE_TTL_MS = 60 * 60 * 1000;
-
-let cache: { repos: GitHubRepo[]; expiresAt: number } | null = null;
-
-// Mirrors the repositories pinned on the GitHub profile, so curation happens on GitHub.
-export async function fetchPinnedRepos(): Promise<GitHubRepo[]> {
-  if (cache && cache.expiresAt > Date.now()) return cache.repos;
-
+async function queryGitHub(): Promise<GitHubData> {
   const token = process.env.GITHUB_TOKEN;
-  if (!token) {
-    console.error("GITHUB_TOKEN is not set; skipping pinned repositories");
-    return [];
+  if (!token) throw new Error("GITHUB_TOKEN is not set");
+
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "User-Agent": "ikaleio-homepage",
+    },
+    body: JSON.stringify({ query: QUERY }),
+  });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+
+  const { data, errors }: GitHubResponse = await res.json();
+  if (errors?.length || !data?.user) {
+    throw new Error(errors?.map((error) => error.message).join("; ") || "User not found");
   }
 
-  try {
-    const res = await fetch("https://api.github.com/graphql", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "User-Agent": "ikaleio-homepage",
-      },
-      body: JSON.stringify({ query: PINNED_REPOS_QUERY }),
-    });
-
-    if (!res.ok) {
-      console.error("GitHub API error:", res.status, res.statusText);
-      return [];
-    }
-
-    const { data, errors }: PinnedReposResponse = await res.json();
-    if (errors?.length || !data?.user) {
-      console.error("GitHub GraphQL error:", errors);
-      return [];
-    }
-
-    const repos = data.user.pinnedItems.nodes.map((repo) => ({
-      name: repo.name,
-      description: repo.description,
-      url: repo.url,
-      stars: repo.stargazerCount,
-      language: repo.primaryLanguage,
-    }));
-    cache = { repos, expiresAt: Date.now() + CACHE_TTL_MS };
-    return repos;
-  } catch (error) {
-    console.error("Failed to fetch pinned repositories:", error);
-    return [];
-  }
+  const { dubias, pinnedItems } = data.user;
+  return {
+    dubiasStars: dubias?.stargazerCount ?? null,
+    // Dubias has its own section. The rest mirrors the GitHub profile, so curation happens there.
+    repos: pinnedItems.nodes
+      .filter((repo) => repo.name !== "dubias")
+      .map((repo) => ({
+        name: repo.name,
+        description: repo.description,
+        url: repo.url,
+        stars: repo.stargazerCount,
+        language: repo.primaryLanguage,
+      })),
+  };
 }
+
+export const fetchGitHubData = cached<GitHubData>("GitHub data", queryGitHub, {
+  repos: [],
+  dubiasStars: null,
+});

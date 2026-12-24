@@ -532,7 +532,7 @@ export function HeroSection() {
             as="h1"
             data-smash-target
             text={t("heroName")}
-            className="-ms-[0.02em] self-start font-display text-[5rem] leading-[0.8] md:text-[8rem] wide:text-[clamp(5rem,33vw-0.25*max(100svh,37rem)-2rem,16.5rem)]"
+            className="-ms-[0.02em] self-start select-none font-display text-[5rem] leading-[0.8] md:text-[8rem] wide:text-[clamp(5rem,33vw-0.25*max(100svh,37rem)-2rem,16.5rem)]"
           />
 
           <div className="mt-6 wide:mt-10 wide:max-w-[clamp(15rem,100vw-0.9*max(100svh,37rem)-2rem,32rem)]">

@@ -442,7 +442,7 @@ export function DitherScene({
     const page = document.documentElement;
     const hero = rootRef.current!.parentElement!;
     let last: Point | null = null;
-    const locate = ({ clientX, clientY }: PointerEvent | Touch): Point => {
+    const locate = ({ clientX, clientY }: MouseEvent | Touch): Point => {
       const box = rootRef.current!.getBoundingClientRect();
       const { scale, offset } = placePicture(clear, box.width / box.height, aspect, cropTop);
       return [
@@ -474,13 +474,19 @@ export function DitherScene({
     const onTouch = (event: TouchEvent) => {
       if (isNearLoosePart(locate(event.touches[0]))) event.preventDefault();
     };
+    // Pulling at them with the button down would select the text.
+    const onPress = (event: MouseEvent) => {
+      if (isNearLoosePart(locate(event))) event.preventDefault();
+    };
     window.addEventListener("pointermove", onMove, { passive: true });
     page.addEventListener("pointerleave", onLeave);
     hero.addEventListener("touchstart", onTouch, { passive: false });
+    hero.addEventListener("mousedown", onPress);
     return () => {
       window.removeEventListener("pointermove", onMove);
       page.removeEventListener("pointerleave", onLeave);
       hero.removeEventListener("touchstart", onTouch);
+      hero.removeEventListener("mousedown", onPress);
       hero.style.cursor = "";
     };
   }, [ready, motion.reducedMotion, image, clear, cropTop, loose]);

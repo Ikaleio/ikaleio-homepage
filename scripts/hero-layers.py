@@ -5,6 +5,9 @@
 
 Usage: uv run scripts/hero-layers.py <wide|tall> <figure matte>
 
+Make the matte with BiRefNet, because other models miss the ribbons:
+uvx --with onnxruntime --from "rembg[cli]" rembg i -m birefnet-general -om in.png matte.png
+
 Writes public/images/hero-<name>-mask.webp (red: still part of the figure, green: window panes,
 blue: hair, ribbons and ears) and hero-<name>-still.webp, the picture without the moving parts and
 without the ahoge, which the page draws itself.

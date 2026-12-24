@@ -1,3 +1,5 @@
+import { trackOnce } from "~/lib/track";
+
 let recording: HTMLAudioElement | undefined;
 
 /**
@@ -8,4 +10,5 @@ export function sayName() {
   recording ??= new Audio("/audio/ikaleio.mp3");
   recording.currentTime = 0;
   void recording.play();
+  trackOnce("name_played");
 }

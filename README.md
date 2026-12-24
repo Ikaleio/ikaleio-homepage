@@ -21,7 +21,7 @@ bun run build                               # 产出 .vercel/output（Vercel Bui
 CHATCN_PRO_TOKEN=... bunx --bun shadcn@latest add @chatcn-pro/<name>
 ```
 
-CLI 会改写 `app/app.css` 里的 `--chatcn-*` 主题变量；站点的配色（炭灰 / 米白 / 朱红）是在这些变量上直接改的值，重新拉取后要检查一遍。
+CLI 会改写 `app/app.css` 里的 `--chatcn-*` 主题变量；站点的配色（藏青 / 米白 / 紫粉）是在这些变量上直接改的值，重新拉取后要检查一遍。
 
 ## 首屏插画
 
@@ -30,7 +30,9 @@ CLI 会改写 `app/app.css` 里的 `--chatcn-*` 主题变量；站点的配色�
 - 背景层：粗格 1-bit，持续有雾和光束起伏；
 - 人物层：细格，入场按 1-bit → 4 阶灰 → 低饱和彩色显影后静止。
 
-人物层靠一张灰度蒙版区分（白色为人物）。宽屏用 `public/images/hero-wide.webp`，窄屏用 `hero-tall.webp`，各自配 `*-mask.webp`。换图时用 BiRefNet 重新生成蒙版（其他模型会漏掉发带这类细长配饰）：
+插画铺满首屏，朝文字的一侧散成纯色底：横屏文字在左，竖屏文字在下（`clear` 属性）。换图后要对着新图重调 `CROP_RIGHT`、`CENTER` 和 `cropTop`，以及 `hero-section.tsx` 里名字和简介的宽度公式，它们按人物的耳朵和手肘位置算出。
+
+人物层靠一张灰度蒙版区分（白色为人物）。手机用 `public/images/hero-tall.webp`，其他屏幕用 `hero-wide.webp`，各自配 `*-mask.webp`。换图时用 BiRefNet 重新生成蒙版（其他模型会漏掉发带这类细长配饰）：
 
 ```bash
 uvx --with onnxruntime --from "rembg[cli]" rembg i -m birefnet-general -om in.png mask.png
@@ -43,13 +45,13 @@ Dubias 单独占一屏，文案在 `app/lib/i18n.ts`，星数从 GitHub 获取�
 
 指纹图（`app/components/dither-fingerprint.tsx`）用的是 Dubias 参考库里的真实数据：1 到 355 顺时针绕一圈，模型越常写某个数，纹路就在那个方向鼓得越高。换模型时，指针从 1 扫到 355，扫过的地方换成新模型的纹路。每枚指纹按自己最强的偏好放大，倍数看图下的数字。
 
-背景里的数字（`app/components/number-field.tsx`）照抄当前模型在参考库里的一条真实回答，顺序不变，橙色是它最爱写的数。带 `data-quiet` 的元素周围不写数字。
+背景里的数字（`app/components/number-field.tsx`）照抄当前模型在参考库里的一条真实回答，顺序不变，强调色标出的是它最爱写的数。带 `data-quiet` 的元素周围不写数字。
 
 各模型写每个数的次数由服务端从 lm.ikale.io 公开的 `bank_index.json` 获取，每小时最多一次。`app/lib/dubias-fingerprints.json` 决定展示哪些模型和顺序，同时是取不到数据时的备份；新增模型时，`counts` 从 `bank_index.json` 里抄，`reply` 从 Dubias 仓库的 `data/unified_reference.jsonl` 里挑一条完整回答，控制在 312 个数以内，否则换模型前写不完。
 
 ## 分享封面
 
-`public/images/cover.png` 是链接卡片的封面，由首屏插画和蒙版离线抖动而成，点比首屏粗，缩小后仍看得清。换插画时要重新生成。页面特意不写 `description`，否则链接卡片会把它显示出来。
+`public/images/cover.png` 是链接卡片的封面，由首屏插画和蒙版离线抖动而成，点比首屏粗，缩小后仍看得清；名字用 Geist Serif Square，左侧的点抽稀给它让位。换插画时要重新生成，并把 `app/routes/_index.tsx` 里图片地址的 `?v=` 加一，免得聊天软件继续用旧图。页面特意不写 `description`，否则链接卡片会把它显示出来。
 
 ## 项目列表
 

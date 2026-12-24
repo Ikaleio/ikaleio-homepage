@@ -8,9 +8,10 @@ export function NavHeader() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-chatcn-bg/80 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6 md:px-10">
-        <a href="/" className="text-sm font-medium">
-          ikaleio<span className="text-chatcn-accent">_</span>
+      <div className="flex h-14 items-center justify-between px-3 md:px-6">
+        <a href="/" className="font-display text-xl">
+          ikaleio
+          <span aria-hidden className="ms-0.5 inline-block h-0.5 w-2.5 bg-chatcn-accent" />
         </a>
 
         <div className="flex items-center gap-2">

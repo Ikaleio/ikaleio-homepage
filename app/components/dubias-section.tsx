@@ -32,18 +32,12 @@ export function DubiasSection({
 
         <RevealItem>
           <div data-smash-target data-quiet className="flex flex-col gap-5">
-            <p className="hud-label">{"// featured"}</p>
-            <h2 className="text-4xl font-semibold tracking-tight">Dubias</h2>
+            <h2 className="font-display text-6xl">Dubias</h2>
             <p className="text-base leading-relaxed text-pretty">{t("dubiasTagline")}</p>
             <p className="text-sm leading-relaxed text-pretty text-chatcn-fg-muted">
               {t("dubiasBody")}
             </p>
-            <p className="flex items-center gap-3 text-xs text-chatcn-fg-muted">
-              <span aria-hidden className="text-chatcn-accent">
-                &gt;
-              </span>
-              <code>bunx lmfpd@latest --help</code>
-            </p>
+            <code className="text-xs text-chatcn-fg-muted">bunx lmfpd@latest --help</code>
             <div className="flex flex-wrap gap-2">
               <a
                 href="https://lm.ikale.io"

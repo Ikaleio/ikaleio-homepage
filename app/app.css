@@ -1,10 +1,19 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Room for text beside the hero figure. Matches WIDE in hero-section.tsx. */
+@custom-variant wide (@media (min-width: 48rem) and (min-aspect-ratio: 5/4));
+
+/* Square dots on the i, like the pixels of the dithered pictures. */
+@font-face {
+    font-family: "Geist Serif Square";
+    src: url("geist/fonts/geist-serif/GeistSerif-Square.woff2") format("woff2");
+    font-display: swap;
+}
 
 @theme {
+    --font-display: "Geist Serif Square", "Noto Serif SC", serif;
     --font-sans: "Noto Sans SC", system-ui, sans-serif;
-    --font-mono: "Geist Mono", "Noto Sans SC", ui-monospace, monospace;
 }
 
 @theme inline {
@@ -373,7 +382,7 @@
     --chatcn-fill-active: var(--chatcn-gray-300);
     --chatcn-scrollbar: var(--chatcn-alpha-500);
     --chatcn-scrollbar-hover: var(--chatcn-alpha-600);
-    --chatcn-accent: oklch(0.6 0.17 32);
+    --chatcn-accent: oklch(0.55 0.19 345);
     --chatcn-accent-fg: var(--chatcn-bg);
     --chatcn-primary: var(--chatcn-gray-1000);
     --chatcn-primary-fg: var(--chatcn-bg);
@@ -389,11 +398,11 @@
 }
 
 .dark {
-    --chatcn-bg: oklch(0.235 0 0);
-    --chatcn-bg-subtle: oklch(0.21 0 0);
-    --chatcn-surface: oklch(0.27 0 0);
-    --chatcn-card: oklch(0.185 0 0);
-    --chatcn-inset: oklch(0.2 0 0);
+    --chatcn-bg: oklch(0.27 0.07 262);
+    --chatcn-bg-subtle: oklch(0.295 0.068 262);
+    --chatcn-surface: oklch(0.31 0.068 262);
+    --chatcn-card: oklch(0.235 0.065 262);
+    --chatcn-inset: oklch(0.24 0.065 262);
     --chatcn-on-media: oklch(1 0 0);
     --chatcn-on-media-shadow: oklch(0 0 0 / 0.55);
     --chatcn-scrim: oklch(0 0 0 / 0.6);
@@ -440,16 +449,16 @@
     --chatcn-syntax-plain: var(--chatcn-fg);
     --chatcn-syntax-punctuation: var(--chatcn-fg-muted);
     --chatcn-syntax-attribute: var(--chatcn-syntax-constant);
-    --chatcn-gray-100: oklch(0.265 0 0);
-    --chatcn-gray-200: oklch(0.295 0 0);
-    --chatcn-gray-300: oklch(0.325 0 0);
-    --chatcn-gray-400: oklch(0.345 0 0);
-    --chatcn-gray-500: oklch(0.4 0 0);
-    --chatcn-gray-600: oklch(0.47 0 0);
-    --chatcn-gray-700: oklch(0.56 0 0);
-    --chatcn-gray-800: oklch(0.66 0 0);
-    --chatcn-gray-900: oklch(0.78 0 0);
-    --chatcn-gray-1000: oklch(0.94 0 0);
+    --chatcn-gray-100: oklch(0.3 0.068 262);
+    --chatcn-gray-200: oklch(0.33 0.066 262);
+    --chatcn-gray-300: oklch(0.36 0.064 262);
+    --chatcn-gray-400: oklch(0.41 0.062 262);
+    --chatcn-gray-500: oklch(0.48 0.058 262);
+    --chatcn-gray-600: oklch(0.55 0.05 262);
+    --chatcn-gray-700: oklch(0.64 0.03 262);
+    --chatcn-gray-800: oklch(0.74 0.02 82);
+    --chatcn-gray-900: oklch(0.86 0.02 82);
+    --chatcn-gray-1000: oklch(0.948 0.018 82);
     --chatcn-alpha-100: oklch(1 0 0 / 0.04);
     --chatcn-alpha-200: oklch(1 0 0 / 0.06);
     --chatcn-alpha-300: oklch(1 0 0 / 0.09);
@@ -468,7 +477,7 @@
     --chatcn-fill-active: var(--chatcn-gray-300);
     --chatcn-scrollbar: var(--chatcn-alpha-500);
     --chatcn-scrollbar-hover: var(--chatcn-alpha-600);
-    --chatcn-accent: oklch(0.72 0.14 38);
+    --chatcn-accent: oklch(0.79 0.12 345);
     --chatcn-accent-fg: var(--chatcn-card);
     --chatcn-primary: var(--chatcn-gray-1000);
     --chatcn-primary-fg: var(--chatcn-bg);
@@ -672,21 +681,13 @@
 
 @layer base {
   body {
-    @apply bg-chatcn-bg font-mono text-chatcn-fg antialiased;
+    @apply bg-chatcn-bg font-sans text-chatcn-fg antialiased;
   }
 
   ::selection {
     background: var(--chatcn-accent);
     color: var(--chatcn-accent-fg);
   }
-}
-
-/* The hero plate needs a dark ground in both themes: the white-haired figure would vanish into
-   light paper. In light mode it prints in the page's own two colors instead of a borrowed
-   charcoal: a navy ground (the page's ink) with cream marks (the page's paper). */
-:root:not(.dark) .hero-plate {
-  --chatcn-bg: var(--chatcn-gray-1000);
-  --chatcn-fg: oklch(0.948 0.018 82);
 }
 
 /* Small uppercase label for section kickers and captions. */

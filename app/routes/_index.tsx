@@ -17,7 +17,7 @@ export function meta({ matches }: Route.MetaArgs) {
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://ikale.io" },
     { property: "og:title", content: "Ikaleio" },
-    { property: "og:image", content: "https://ikale.io/images/cover.png" },
+    { property: "og:image", content: "https://ikale.io/images/cover.png?v=2" },
     { property: "og:image:width", content: "1200" },
     { property: "og:image:height", content: "630" },
     { property: "og:image:alt", content: translations[language].heroImageAlt },

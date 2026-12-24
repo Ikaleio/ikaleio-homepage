@@ -16,11 +16,10 @@ export function ContactSection() {
       <SectionReveal>
         <RevealItem className="mb-8">
           <div data-smash-target>
-            <p className="hud-label">{"// contact"}</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+            <h2 className="font-display text-4xl font-medium">
               {t("contactTitle")}
             </h2>
-            <p className="mt-1 text-sm text-chatcn-fg-muted">{t("contactSubtitle")}</p>
+            <p className="mt-2 text-sm text-chatcn-fg-muted">{t("contactSubtitle")}</p>
           </div>
         </RevealItem>
 

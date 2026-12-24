@@ -13,11 +13,10 @@ export function ProjectsSection({ repos }: { repos: GitHubRepo[] }) {
       <SectionReveal>
         <RevealItem className="mb-8">
           <div data-smash-target>
-            <p className="hud-label">{"// projects"}</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+            <h2 className="font-display text-4xl font-medium">
               {t("projectsTitle")}
             </h2>
-            <p className="mt-1 text-sm text-chatcn-fg-muted">{t("projectsSubtitle")}</p>
+            <p className="mt-2 text-sm text-chatcn-fg-muted">{t("projectsSubtitle")}</p>
           </div>
         </RevealItem>
 

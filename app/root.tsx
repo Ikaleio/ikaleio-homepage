@@ -11,6 +11,7 @@ import { MotionConfig } from "framer-motion";
 
 import type { Route } from "./+types/root";
 import stylesheet from "./app.css?url";
+import displayFont from "geist/fonts/geist-serif/GeistSerif-Square.woff2?url";
 import { ThemeProvider, themeColors } from "~/hooks/use-theme";
 import { LanguageProvider } from "~/hooks/use-language";
 import { defaultLanguage, detectLanguage, htmlLang } from "~/lib/i18n";
@@ -37,7 +38,14 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500&display=swap",
+  },
+  {
+    rel: "preload",
+    href: displayFont,
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous",
   },
   { rel: "stylesheet", href: stylesheet },
   { rel: "manifest", href: "/manifest.webmanifest" },
@@ -116,7 +124,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-4">
-      <h1 className="text-4xl font-semibold">{message}</h1>
+      <h1 className="font-display text-4xl font-medium">{message}</h1>
       <p className="mt-4 text-chatcn-fg-muted">{details}</p>
       {stack && (
         <pre className="mt-8 w-full max-w-2xl overflow-x-auto border border-chatcn-border bg-chatcn-inset p-4 text-sm">

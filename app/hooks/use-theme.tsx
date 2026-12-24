@@ -11,7 +11,7 @@ type Theme = "light" | "dark";
 // Matches --chatcn-bg in app.css.
 export const themeColors: Record<Theme, string> = {
   light: "#f4ede1",
-  dark: "#1e1e1e",
+  dark: "#132548",
 };
 
 function applyTheme(theme: Theme) {

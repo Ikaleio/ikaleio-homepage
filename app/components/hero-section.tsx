@@ -17,18 +17,20 @@ import { ditherIn } from "~/lib/dither-in";
 
 const techStack = [siTypescript, siReact, siBun, siRust, siDocker];
 
-// Matches Tailwind's `md` breakpoint, where the hero goes side by side and takes the wide plate.
-const WIDE = "(min-width: 768px)";
+/** Phones get the tall picture. */
+const PHONE = "(width < 48rem)";
+/** Matches the `wide` variant in app.css: text beside the figure instead of below it. */
+const WIDE = "(min-width: 48rem) and (min-aspect-ratio: 5/4)";
 
-/** True on wide screens, false on narrow ones, null during SSR. */
-function useWideLayout() {
+/** Whether a media query matches, or null during SSR. */
+function useMediaQuery(query: string) {
   return useSyncExternalStore(
     (onChange) => {
-      const query = matchMedia(WIDE);
-      query.addEventListener("change", onChange);
-      return () => query.removeEventListener("change", onChange);
+      const list = matchMedia(query);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
     },
-    () => matchMedia(WIDE).matches,
+    () => matchMedia(query).matches,
     () => null
   );
 }
@@ -79,7 +81,13 @@ function animateScrollTo(targetY: number, duration: number) {
   });
 }
 
-function createImpactBurst(pageX: number, pageY: number) {
+/** Adds a stand-in for `source` to the page, in the dark colors if `source` sits on the plate. */
+function addStandIn(node: HTMLElement, source: Element) {
+  if (source.closest(".dark")) node.classList.add("dark", "text-chatcn-fg");
+  document.body.appendChild(node);
+}
+
+function createImpactBurst(source: Element, pageX: number, pageY: number) {
   const burst = document.createElement("div");
   Object.assign(burst.style, {
     position: "absolute",
@@ -95,7 +103,7 @@ function createImpactBurst(pageX: number, pageY: number) {
     pointerEvents: "none",
     zIndex: "9999",
   });
-  document.body.appendChild(burst);
+  addStandIn(burst, source);
   burst.animate(
     [
       { transform: "scale(0.4)", opacity: 1 },
@@ -119,7 +127,7 @@ function createImpactBurst(pageX: number, pageY: number) {
       pointerEvents: "none",
       zIndex: "9999",
     });
-    document.body.appendChild(particle);
+    addStandIn(particle, source);
     particle.animate(
       [
         { transform: "translate3d(0, 0, 0) scale(1)", opacity: 0.9 },
@@ -158,7 +166,7 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
     pointerEvents: "none",
     zIndex: "9998",
   });
-  document.body.appendChild(layer);
+  addStandIn(layer, el);
 
   shardShapes.forEach(({ clip, center }, index) => {
     const shard = document.createElement("div");
@@ -221,6 +229,7 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
   });
 
   createImpactBurst(
+    el,
     impactClientX + scrollX,
     rect.top + scrollY + Math.min(rect.height * 0.35, 28)
   );
@@ -236,7 +245,8 @@ export function HeroSection() {
   const easterEggActiveRef = useRef(false);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const avatarRef = useRef<HTMLDivElement>(null);
-  const wide = useWideLayout();
+  const phone = useMediaQuery(PHONE);
+  const wide = useMediaQuery(WIDE);
 
   const handleDoubleClick = async () => {
     if (isSpinning || easterEggActiveRef.current) return;
@@ -316,12 +326,7 @@ export function HeroSection() {
           height: rect.height,
         };
       })
-      .filter(
-        (target) =>
-          target.pageTop + target.height > avatarCenterY &&
-          target.width > 0 &&
-          target.height > 0
-      )
+      .filter((target) => target.width > 0 && target.height > 0)
       .sort((a, b) => a.pageTop - b.pageTop);
 
     // Targets in the same visual row break together at one impact point.
@@ -343,9 +348,16 @@ export function HeroSection() {
 
     const pageHeight = document.documentElement.scrollHeight;
     const totalFallDistance = pageHeight - avatarStartY + 200;
-    let currentY = 0;
+    // It leaps above the name first, so the name breaks too.
+    let currentY = targets[0].pageTop - avatarStartY - avatarRect.height * 1.6;
     const viewportThreshold = window.innerHeight * 0.58;
     const maximumScroll = Math.max(pageHeight - window.innerHeight, 0);
+
+    await avatarControls.start({
+      y: currentY,
+      rotate: -180,
+      transition: { duration: 0.5, ease: "easeOut" },
+    });
 
     for (let index = 0; index < targetGroups.length; index++) {
       const group = targetGroups[index];
@@ -420,6 +432,7 @@ export function HeroSection() {
       },
     });
     createImpactBurst(
+      avatar,
       avatarCenterX + window.scrollX,
       avatarStartY + avatarRect.height
     );
@@ -447,96 +460,101 @@ export function HeroSection() {
     { label: "GitHub", href: "https://github.com/Ikaleio" },
     { label: "Telegram", href: "https://t.me/Ikaleio" },
   ];
-  const plate = wide === null ? null : wide ? "wide" : "tall";
+  const plate = phone === null ? null : phone ? "tall" : "wide";
 
   return (
-    <section className="mx-auto grid min-h-svh w-full max-w-6xl content-center items-center gap-10 px-6 pt-24 pb-16 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-14 md:px-10">
-      <RiseIn index={1} className="md:order-2">
+    <section className="px-3 pt-14 md:px-6">
+      {/* Always the dark theme's navy: the white-haired figure would vanish into light paper. */}
+      <div className="dark relative flex min-h-[max(100svh-4.25rem,44rem)] flex-col bg-chatcn-bg text-chatcn-fg wide:min-h-[max(100svh-5rem,32rem)]">
         <DitherScene
           src={plate ? `/images/hero-${plate}.webp` : undefined}
           maskSrc={plate ? `/images/hero-${plate}-mask.webp` : undefined}
           alt={t("heroImageAlt")}
-          pixelSize={4}
-          className="hero-plate aspect-[4/5] w-full md:aspect-[3456/2240]"
+          clear={wide ? "left" : "bottom"}
+          cropTop={phone ? 0.23 : 0}
+          // Finer where the text is below, because the face is smaller there.
+          pixelSize={wide ? 6 : 4}
+          className="-mb-8 flex-1 wide:absolute wide:inset-0 wide:mb-0"
         />
-      </RiseIn>
 
-      <RiseIn index={0} className="flex flex-col gap-5 md:order-1">
-        <p className="hud-label">{"// whoami"}</p>
-
-        <div className="flex items-center gap-4">
-          <motion.div
-            ref={avatarRef}
-            className="relative z-[9999] size-14 shrink-0 cursor-pointer rounded-full select-none"
-            whileHover={easterEggActive ? undefined : { scale: 1.06 }}
-            animate={avatarControls}
-            onClick={handleClick}
-            onDoubleClick={handleDoubleClick}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-          >
-            <DitherReveal
-              src="/images/avatar.jpg"
-              alt="Ikaleio"
-              aspectRatio="1:1"
-              announcement={false}
-              className="size-full rounded-full"
-            />
-          </motion.div>
-          <div className="min-w-0">
-            <TextScramble
-              as="h1"
-              data-smash-target
-              text={t("heroName")}
-              className="text-4xl font-semibold tracking-tight"
-            />
-            <p data-smash-target className="mt-1 text-sm text-chatcn-fg-muted">
-              {t("heroTitle")}
-            </p>
-          </div>
-        </div>
-
-        <p
-          data-smash-target
-          className="max-w-md text-sm leading-relaxed text-pretty text-chatcn-fg-muted"
+        <RiseIn
+          index={0}
+          className="relative flex flex-col p-5 md:p-10 wide:flex-1 wide:justify-between"
         >
-          {t("heroBio")}
-        </p>
-        <div data-smash-target className="flex items-center gap-3">
-          <span aria-hidden className="text-xs text-chatcn-accent">
-            &gt;
-          </span>
-          <ul aria-label="Tech stack" className="flex items-center gap-3">
-            {techStack.map((icon) => (
-              <li key={icon.slug}>
-                <svg
-                  role="img"
-                  viewBox="0 0 24 24"
-                  className="size-4 fill-chatcn-fg-subtle transition-colors hover:fill-chatcn-fg"
-                >
-                  <title>{icon.title}</title>
-                  <path d={icon.path} />
-                </svg>
-              </li>
-            ))}
-          </ul>
-        </div>
+          {/* The figure's size follows the height of the plate, so on wide screens the name grows
+              up to her ear and the text below ends before her elbow. */}
+          <TextScramble
+            as="h1"
+            data-smash-target
+            text={t("heroName")}
+            className="-ms-[0.02em] self-start font-display text-[5rem] leading-[0.8] md:text-[8rem] wide:text-[clamp(5rem,33vw-0.25*max(100svh,37rem)-2rem,16.5rem)]"
+          />
 
-        <div className="flex gap-2">
-          {links.map((link) => (
-            <a
-              key={link.label}
-              data-smash-target
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hud-chip"
-            >
-              {link.label}
-              <ArrowUpRight className="size-3.5" />
-            </a>
-          ))}
-        </div>
-      </RiseIn>
+          <div className="mt-6 wide:mt-10 wide:max-w-[clamp(15rem,100vw-0.9*max(100svh,37rem)-2rem,32rem)]">
+            <div className="flex items-start gap-4">
+              <motion.div
+                ref={avatarRef}
+                className="relative z-[9999] size-14 shrink-0 cursor-pointer rounded-full select-none"
+                whileHover={easterEggActive ? undefined : { scale: 1.06 }}
+                animate={avatarControls}
+                onClick={handleClick}
+                onDoubleClick={handleDoubleClick}
+                transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              >
+                <DitherReveal
+                  src="/images/avatar.jpg"
+                  alt="Ikaleio"
+                  aspectRatio="1:1"
+                  announcement={false}
+                  className="size-full rounded-full"
+                />
+              </motion.div>
+              <div className="text-sm leading-relaxed text-chatcn-fg-muted md:text-base md:leading-relaxed">
+                <p data-smash-target>{t("heroTitle")}</p>
+                <p data-smash-target className="text-balance">
+                  {t("heroBio")}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-4">
+              <div className="flex gap-2">
+                {links.map((link) => (
+                  <a
+                    key={link.label}
+                    data-smash-target
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hud-chip"
+                  >
+                    {link.label}
+                    <ArrowUpRight className="size-3.5" />
+                  </a>
+                ))}
+              </div>
+              <ul
+                data-smash-target
+                aria-label="Tech stack"
+                className="flex items-center gap-3"
+              >
+                {techStack.map((icon) => (
+                  <li key={icon.slug}>
+                    <svg
+                      role="img"
+                      viewBox="0 0 24 24"
+                      className="size-4 fill-chatcn-fg-subtle transition-colors hover:fill-chatcn-fg"
+                    >
+                      <title>{icon.title}</title>
+                      <path d={icon.path} />
+                    </svg>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </RiseIn>
+      </div>
     </section>
   );
 }

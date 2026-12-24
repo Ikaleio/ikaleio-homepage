@@ -32,8 +32,12 @@ const FIRST_RESCAN = 8;
 const RESCAN_STEP = 0.3;
 /** Width of the shimmering band around the figure's edge, in CSS px. */
 const EDGE_BAND = 8;
+/** With text on the left, how much of the picture is cut off on the right. */
+const CROP_RIGHT = 0.15;
+/** With text below, the column of the picture that stays centered when its sides are cut off. */
+const CENTER = 0.55;
 
-const FRAGMENT = `${GLSL.luminance}${GLSL.bayer}${GLSL.simplex}${GLSL.hash}${GLSL.cover}
+const FRAGMENT = `${GLSL.luminance}${GLSL.bayer}${GLSL.simplex}${GLSL.hash}
 uniform sampler2D u_image;
 uniform sampler2D u_mask;
 uniform vec4 u_light;
@@ -42,7 +46,9 @@ uniform vec4 u_paper;
 uniform float u_cell;
 uniform float u_contrast;
 uniform float u_boxAspect;
-uniform float u_imageAspect;
+uniform vec2 u_scale;
+uniform vec2 u_offset;
+uniform float u_clearLeft;
 uniform float u_lod;
 uniform float u_background;
 uniform float u_figure;
@@ -51,7 +57,7 @@ uniform float u_quiet;
 uniform float u_maskLod;
 
 vec2 imageUv(vec2 cell, float size) {
-  return chatcnCover((cell + 0.5) * size / u_resolution, u_boxAspect, u_imageAspect);
+  return (cell + 0.5) * size / u_resolution * u_scale + u_offset;
 }
 
 void main() {
@@ -65,6 +71,13 @@ void main() {
     return;
   }
 
+  // Toward the text the picture thins out into bare ground: on the left the background alone,
+  // at the bottom the figure too.
+  vec2 coarseUv = imageUv(coarse, u_cell);
+  float presence = u_clearLeft > 0.5
+    ? smoothstep(0.15, 0.45, coarseUv.x)
+    : 1.0 - smoothstep(0.72, 0.98, uv.y);
+
   // The figure layer: half-size cells, its edge thresholded by a Bayer matrix so it frays.
   float fineSize = max(1.0, floor(u_cell * 0.5));
   vec2 fine = floor(px / fineSize);
@@ -76,6 +89,7 @@ void main() {
   float soft = textureLod(u_mask, fineUv, u_maskLod).r;
   float edge = 1.0 - abs(soft * 2.0 - 1.0);
   figure += edge * 0.7 * chatcnSimplex(vec3(fine * 0.18, u_time * 0.9));
+  figure *= max(presence, u_clearLeft);
   if (u_figure > 0.0 && figure > chatcnBayer(fine, 4)) {
     vec3 rgb = textureLod(u_image, fineUv, max(0.0, u_lod - 1.0)).rgb;
     float t = chatcnBayer(fine, 8);
@@ -95,23 +109,48 @@ void main() {
 
   // The background layer: coarse 1 bit, with a drifting haze and bands that breathe along the
   // picture's own light beams, only where there is light to begin with.
-  vec3 rgb = textureLod(u_image, imageUv(coarse, u_cell), u_lod).rgb;
+  vec3 rgb = textureLod(u_image, coarseUv, u_lod).rgb;
   float base = chatcnTone(chatcnLuma(rgb), u_contrast, 0.0);
   vec2 p = uv * vec2(u_boxAspect, 1.0);
   float haze = chatcnSimplex(vec3(p * 2.2, u_time * 0.06)) * 0.06;
   float band = sin(dot(p, normalize(vec2(-0.6, 1.0))) * 11.0 - u_time * 0.45);
   float beams = smoothstep(0.4, 1.0, band) * smoothstep(0.25, 0.75, base) * 0.12;
-  float l = base + haze + beams;
+  float l = (base + haze + beams) * presence;
   vec4 marks = mix(u_dark, u_light, clamp(floor(l + chatcnBayer(coarse, 8)), 0.0, 1.0));
   // Background marks sit partway to the paper, so the figure is the only full-strength layer.
   out_color = mix(u_paper, marks, u_quiet);
 }`;
+
+/** Where the picture leaves room for text. */
+type ClearSide = "left" | "bottom";
+
+/** Places the picture so that image UV = box UV * scale + offset. */
+function placePicture(
+  clear: ClearSide,
+  boxAspect: number,
+  pictureAspect: number,
+  cropTop: number
+) {
+  const across = boxAspect / pictureAspect;
+  if (clear === "left") {
+    // Full height, against the right edge.
+    return { scale: [across, 1], offset: [1 - CROP_RIGHT - across, 0] } as const;
+  }
+  // Covers the box, against the top edge.
+  return across < 1
+    ? ({ scale: [across, 1], offset: [CENTER - across / 2, cropTop] } as const)
+    : ({ scale: [1, 1 / across], offset: [0, cropTop] } as const);
+}
 
 interface DitherSceneProps {
   src?: string;
   /** Grayscale matte of the figure at the same framing as `src`: white is figure. */
   maskSrc?: string;
   alt: string;
+  /** The side where the picture dissolves into plain ground, to make room for text. */
+  clear: ClearSide;
+  /** With text below, how much of the picture is cut off at the top, 0 to 1. */
+  cropTop?: number;
   /** CSS px per background cell; the figure uses half. */
   pixelSize?: number;
   contrast?: number;
@@ -133,6 +172,8 @@ export function DitherScene({
   src,
   maskSrc,
   alt,
+  clear,
+  cropTop = 0,
   pixelSize = 5,
   contrast = 1.15,
   saturation = 0.45,
@@ -154,13 +195,18 @@ export function DitherScene({
     !!image && !!mask.image && size.width > 0 && colors.version > 0;
 
   useEffect(() => {
-    const handle = createEffect(canvasRef.current!, { fragment: FRAGMENT });
+    // One backing pixel per figure cell, scaled up by a whole number of screen pixels.
+    const cell = Math.max(1, Math.round((window.devicePixelRatio * pixelSize) / 2));
+    const handle = createEffect(canvasRef.current!, {
+      fragment: FRAGMENT,
+      maxDpr: window.devicePixelRatio / cell,
+    });
     handleRef.current = handle;
     return () => {
       handle.dispose();
       handleRef.current = null;
     };
-  }, []);
+  }, [pixelSize]);
 
   const clock = useFrameClock(
     (time) => {
@@ -205,6 +251,12 @@ export function DitherScene({
     }
     const { width, height, dpr } = handle.size;
     const cell = cellPixels(pixelSize, dpr);
+    const { scale, offset } = placePicture(
+      clear,
+      width / height,
+      imageAspect(image),
+      cropTop
+    );
     const [light, dark] =
       colorLuminance(colors.ink) >= colorLuminance(colors.paper)
         ? [colors.ink, colors.paper]
@@ -221,18 +273,26 @@ export function DitherScene({
       u_saturation: saturation,
       u_quiet: quiet,
       u_boxAspect: width / height,
-      u_imageAspect: imageAspect(image),
-      u_lod: coverLod(image.naturalWidth, image.naturalHeight, width, height, cell),
+      u_scale: scale,
+      u_offset: offset,
+      u_clearLeft: clear === "left",
+      u_lod: coverLod(
+        image.naturalWidth,
+        image.naturalHeight,
+        width / scale[0],
+        height / scale[1],
+        cell
+      ),
       u_maskLod: coverLod(
         mask.image!.naturalWidth,
         mask.image!.naturalHeight,
-        width,
-        height,
+        width / scale[0],
+        height / scale[1],
         EDGE_BAND * dpr
       ),
     });
     clock.renderNow();
-  }, [ready, image, mask.image, size.width, size.height, colors, pixelSize, contrast, saturation, quiet, clock]);
+  }, [ready, image, mask.image, size.width, size.height, colors, clear, cropTop, pixelSize, contrast, saturation, quiet, clock]);
 
   return (
     <div
@@ -253,6 +313,9 @@ export function DitherScene({
           aria-hidden
           className={cn(
             "absolute inset-0 size-full object-cover",
+            clear === "left"
+              ? "object-right mask-l-from-45% mask-l-to-75%"
+              : "mask-b-from-70%",
             unsupported ? "block" : "hidden forced-colors:block"
           )}
         />

@@ -27,17 +27,38 @@ CLI 会改写 `app/app.css` 里的 `--chatcn-*` 主题变量；站点的配色�
 
 `app/components/dither-scene.tsx` 用 chatcn 的 WebGL effect 引擎把插画画成两层抖动：
 
-- 背景层：粗格 1-bit，持续有雾和光束起伏；
+- 背景层：粗格 1-bit，抖动的网格固定不动。车厢静止，窗外的明暗铺在一整块平面上，按车厢的透视向消失点退去，所以离地平线越近越慢（快慢改 `TRAIN_SPEED`）；
 - 人物层：细格，入场按 1-bit → 4 阶灰 → 低饱和彩色显影后静止。
 
 插画铺满首屏，朝文字的一侧散成纯色底：横屏文字在左，竖屏文字在下（`clear` 属性）。换图后要对着新图重调 `CROP_RIGHT`、`CENTER` 和 `cropTop`，以及 `hero-section.tsx` 里名字和简介的宽度公式，它们按人物的耳朵和手肘位置算出。
 
-人物层靠一张灰度蒙版区分（白色为人物）。手机用 `public/images/hero-tall.webp`，其他屏幕用 `hero-wide.webp`，各自配 `*-mask.webp`。换图时用 BiRefNet 重新生成蒙版（其他模型会漏掉发带这类细长配饰）：
+两层靠一张蒙版区分：红色通道是人物，绿色通道是窗玻璃。手机用 `public/images/hero-tall.webp`，其他屏幕用 `hero-wide.webp`，各自配 `*-mask.webp`。换图时用 BiRefNet 重新生成人物蒙版（其他模型会漏掉发带这类细长配饰）：
 
 ```bash
 uvx --with onnxruntime --from "rembg[cli]" rembg i -m birefnet-general -om in.png mask.png
-cwebp -q 90 -resize 1000 0 mask.png -o public/images/hero-wide-mask.webp
 ```
+
+再沿窗玻璃的边缘描出多边形（插画像素坐标），把两者合成一张。下面是横图现在的坐标：
+
+```bash
+uv run --with pillow python - <<'EOF'
+from PIL import Image, ImageDraw
+panes = [
+    [(0, 0), (1012, 0), (1012, 942), (869, 966), (0, 1114)],
+    [(1734, 424), (1800, 460), (1800, 690), (1734, 690)],
+    [(1869, 500), (1908, 522), (1908, 690), (1869, 690)],
+]
+figure = Image.open("mask.png").convert("L")
+window = Image.new("L", figure.size)
+for pane in panes:
+    ImageDraw.Draw(window).polygon(pane, fill=255)
+mask = Image.merge("RGB", (figure, window, Image.new("L", figure.size)))
+mask.thumbnail((1000, 1000))
+mask.save("public/images/hero-wide-mask.webp", lossless=True)
+EOF
+```
+
+`hero-section.tsx` 的 `PLATES` 记录每张图的消失点，也要跟着新图改，并把插画和蒙版地址的 `?v=` 加一。
 
 ## Dubias
 

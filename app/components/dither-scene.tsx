@@ -32,6 +32,11 @@ const FIRST_RESCAN = 8;
 const RESCAN_STEP = 0.3;
 /** Width of the shimmering band around the figure's edge, in CSS px. */
 const EDGE_BAND = 8;
+/**
+ * How fast the light outside passes, in heights of the eye above the ground per second, by the side
+ * the text is on. With text on the left only the slow, far end of the window shows.
+ */
+const TRAIN_SPEED = { left: 0.8, bottom: 0.35 };
 /** With text on the left, how much of the picture is cut off on the right. */
 const CROP_RIGHT = 0.15;
 /** With text below, the column of the picture that stays centered when its sides are cut off. */
@@ -45,10 +50,12 @@ uniform vec4 u_dark;
 uniform vec4 u_paper;
 uniform float u_cell;
 uniform float u_contrast;
-uniform float u_boxAspect;
 uniform vec2 u_scale;
 uniform vec2 u_offset;
 uniform float u_clearLeft;
+uniform float u_pictureAspect;
+uniform vec2 u_vanish;
+uniform float u_trainSpeed;
 uniform float u_lod;
 uniform float u_background;
 uniform float u_figure;
@@ -60,8 +67,32 @@ vec2 imageUv(vec2 cell, float size) {
   return (cell + 0.5) * size / u_resolution * u_scale + u_offset;
 }
 
+// How far the picture has dissolved into the text below it, 0 to 1.
+float hem(float y) {
+  return smoothstep(0.72, 0.98, y);
+}
+
+float tone(vec2 uv) {
+  return chatcnTone(chatcnLuma(textureLod(u_image, uv, u_lod).rgb), u_contrast, 0.0);
+}
+
+// Light and shade passing outside, about -1 to 1. It lies on one flat plane, the ground below the
+// horizon and the clouds above it, that slides toward the vanishing point. Perspective alone makes
+// it fast up close and slow at the horizon, without a seam anywhere.
+float passing(vec2 uv) {
+  vec2 p = (uv - vec2(0.5, u_vanish.y)) * vec2(u_pictureAspect, 1.0);
+  vec2 along = normalize(vec2((u_vanish.x - 0.5) * u_pictureAspect, 1.0));
+  vec2 plane = vec2(p.x, 1.0) / max(abs(p.y), 0.01);
+  float forward = dot(plane, along) - u_time * u_trainSpeed;
+  float sideways = dot(plane, vec2(-along.y, along.x));
+  float light = chatcnSimplex(vec3(vec2(forward, sideways) * 0.6, p.y > 0.0 ? 0.0 : 7.0));
+  return light * smoothstep(0.02, 0.2, abs(p.y));
+}
+
 void main() {
   vec2 px = chatcnPx();
+  float fineSize = max(1.0, floor(u_cell * 0.5));
+  vec2 fine = floor(px / fineSize);
   vec2 coarse = floor(px / u_cell);
   vec2 uv = (coarse + 0.5) * u_cell / u_resolution;
 
@@ -72,15 +103,13 @@ void main() {
   }
 
   // Toward the text the picture thins out into bare ground: on the left the background alone,
-  // at the bottom the figure too.
+  // along a slant that leaves the lower corner to the bio; at the bottom the figure too.
   vec2 coarseUv = imageUv(coarse, u_cell);
   float presence = u_clearLeft > 0.5
-    ? smoothstep(0.15, 0.45, coarseUv.x)
-    : 1.0 - smoothstep(0.72, 0.98, uv.y);
+    ? smoothstep(0.04, 0.28, coarseUv.x - 0.11 * uv.y)
+    : 1.0 - hem(uv.y);
 
   // The figure layer: half-size cells, its edge thresholded by a Bayer matrix so it frays.
-  float fineSize = max(1.0, floor(u_cell * 0.5));
-  vec2 fine = floor(px / fineSize);
   vec2 fineUv = imageUv(fine, fineSize);
   float figure = textureLod(u_mask, fineUv, 0.0).r;
   // Edge shimmer: around the matte's edge, read from a blurred copy of it, noise pushes cells in
@@ -89,7 +118,7 @@ void main() {
   float soft = textureLod(u_mask, fineUv, u_maskLod).r;
   float edge = 1.0 - abs(soft * 2.0 - 1.0);
   figure += edge * 0.7 * chatcnSimplex(vec3(fine * 0.18, u_time * 0.9));
-  figure *= max(presence, u_clearLeft);
+  if (u_clearLeft < 0.5) figure *= 1.0 - hem((fine.y + 0.5) * fineSize / u_resolution.y);
   if (u_figure > 0.0 && figure > chatcnBayer(fine, 4)) {
     vec3 rgb = textureLod(u_image, fineUv, max(0.0, u_lod - 1.0)).rgb;
     float t = chatcnBayer(fine, 8);
@@ -107,16 +136,11 @@ void main() {
     return;
   }
 
-  // The background layer: coarse 1 bit, with a drifting haze and bands that breathe along the
-  // picture's own light beams, only where there is light to begin with.
-  vec3 rgb = textureLod(u_image, coarseUv, u_lod).rgb;
-  float base = chatcnTone(chatcnLuma(rgb), u_contrast, 0.0);
-  vec2 p = uv * vec2(u_boxAspect, 1.0);
-  float haze = chatcnSimplex(vec3(p * 2.2, u_time * 0.06)) * 0.06;
-  float band = sin(dot(p, normalize(vec2(-0.6, 1.0))) * 11.0 - u_time * 0.45);
-  float beams = smoothstep(0.4, 1.0, band) * smoothstep(0.25, 0.75, base) * 0.12;
-  float l = (base + haze + beams) * presence;
-  vec4 marks = mix(u_dark, u_light, clamp(floor(l + chatcnBayer(coarse, 8)), 0.0, 1.0));
+  // The background layer: coarse 1 bit. The dither grid holds still. Outside the window the light
+  // passes under it.
+  float l = tone(coarseUv);
+  if (textureLod(u_mask, coarseUv, 0.0).g > 0.5) l *= 1.0 + 0.45 * passing(coarseUv);
+  vec4 marks = mix(u_dark, u_light, clamp(floor(l * presence + chatcnBayer(coarse, 8)), 0.0, 1.0));
   // Background marks sit partway to the paper, so the figure is the only full-strength layer.
   out_color = mix(u_paper, marks, u_quiet);
 }`;
@@ -144,8 +168,10 @@ function placePicture(
 
 interface DitherSceneProps {
   src?: string;
-  /** Grayscale matte of the figure at the same framing as `src`: white is figure. */
+  /** Mattes at the same framing as `src`: red is the figure, green the window panes. */
   maskSrc?: string;
+  /** Where lines along the train meet, in picture UV. Its y is the horizon. */
+  vanish: readonly [number, number];
   alt: string;
   /** The side where the picture dissolves into plain ground, to make room for text. */
   clear: ClearSide;
@@ -162,15 +188,16 @@ interface DitherSceneProps {
 }
 
 /**
- * A picture in two dither layers. The background is coarse 1 bit and keeps moving: a haze
- * drifts and the light beams breathe. The figure, cut out by `maskSrc`, steps forward through
- * 1 bit, 4 tones and color in finer cells. After that its inside holds still while its outline
- * shimmers, and every so often it re-scans through the same steps. Drawn through the chatcn
- * effect engine, so it pauses offscreen, in hidden tabs and under reduced motion.
+ * A picture in two dither layers. The background is coarse 1 bit: a train carriage that holds
+ * still, with light passing outside its window. The figure, cut out by `maskSrc`, steps forward
+ * through 1 bit, 4 tones and color in finer cells. After that its inside holds still while its
+ * outline shimmers, and every so often it re-scans through the same steps. Drawn through the
+ * chatcn effect engine, so it pauses offscreen, in hidden tabs and under reduced motion.
  */
 export function DitherScene({
   src,
   maskSrc,
+  vanish,
   alt,
   clear,
   cropTop = 0,
@@ -186,7 +213,7 @@ export function DitherScene({
   const rescanRef = useRef({ start: -Infinity, next: FIRST_RESCAN });
   const size = useElementSize(rootRef);
   const picture = useEffectImage(src);
-  const mask = useEffectImage(maskSrc);
+  const mask = useEffectImage(src && maskSrc);
   const colors = useEffectColors({}, rootRef);
   const motion = useEffectMotion(rootRef);
   const [unsupported, setUnsupported] = useState(false);
@@ -272,7 +299,9 @@ export function DitherScene({
       u_contrast: contrast,
       u_saturation: saturation,
       u_quiet: quiet,
-      u_boxAspect: width / height,
+      u_pictureAspect: imageAspect(image),
+      u_vanish: vanish,
+      u_trainSpeed: TRAIN_SPEED[clear],
       u_scale: scale,
       u_offset: offset,
       u_clearLeft: clear === "left",
@@ -292,7 +321,7 @@ export function DitherScene({
       ),
     });
     clock.renderNow();
-  }, [ready, image, mask.image, size.width, size.height, colors, clear, cropTop, pixelSize, contrast, saturation, quiet, clock]);
+  }, [ready, image, mask.image, size.width, size.height, colors, vanish, clear, cropTop, pixelSize, contrast, saturation, quiet, clock]);
 
   return (
     <div

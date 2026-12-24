@@ -22,6 +22,20 @@ const PHONE = "(width < 48rem)";
 /** Matches the `wide` variant in app.css: text beside the figure instead of below it. */
 const WIDE = "(min-width: 48rem) and (min-aspect-ratio: 5/4)";
 
+/** The two framings of the picture, with the perspective that the moving scenery follows. */
+const PLATES = {
+  wide: {
+    src: "/images/hero-wide.webp?v=2",
+    maskSrc: "/images/hero-wide-mask.webp?v=2",
+    vanish: [1, 0.453],
+  },
+  tall: {
+    src: "/images/hero-tall.webp?v=2",
+    maskSrc: "/images/hero-tall-mask.webp?v=2",
+    vanish: [1.4, 0.52],
+  },
+} as const;
+
 /** Whether a media query matches, or null during SSR. */
 function useMediaQuery(query: string) {
   return useSyncExternalStore(
@@ -460,15 +474,16 @@ export function HeroSection() {
     { label: "GitHub", href: "https://github.com/Ikaleio" },
     { label: "Telegram", href: "https://t.me/Ikaleio" },
   ];
-  const plate = phone === null ? null : phone ? "tall" : "wide";
+  const plate = phone ? PLATES.tall : PLATES.wide;
 
   return (
     <section className="px-3 pt-14 md:px-6">
       {/* Always the dark theme's navy: the white-haired figure would vanish into light paper. */}
       <div className="dark relative flex min-h-[max(100svh-4.25rem,44rem)] flex-col bg-chatcn-bg text-chatcn-fg wide:min-h-[max(100svh-5rem,32rem)]">
         <DitherScene
-          src={plate ? `/images/hero-${plate}.webp` : undefined}
-          maskSrc={plate ? `/images/hero-${plate}-mask.webp` : undefined}
+          {...plate}
+          // Unknown during SSR, so that only the right picture loads.
+          src={phone === null ? undefined : plate.src}
           alt={t("heroImageAlt")}
           clear={wide ? "left" : "bottom"}
           cropTop={phone ? 0.23 : 0}

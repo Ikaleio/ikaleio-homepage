@@ -25,9 +25,9 @@ const WIDE = "(min-width: 48rem) and (min-aspect-ratio: 5/4)";
 /** The two framings of the picture, with where its moving parts are and the perspective outside. */
 const PLATES = {
   wide: {
-    src: "/images/hero-wide.webp?v=2",
-    stillSrc: "/images/hero-wide-still.webp",
-    maskSrc: "/images/hero-wide-mask.webp?v=3",
+    src: "/images/hero-wide.webp?v=3",
+    stillSrc: "/images/hero-wide-still.webp?v=2",
+    maskSrc: "/images/hero-wide-mask.webp?v=4",
     head: [0.5375, 0.2571, 0.2121],
     ears: [
       [0.4262, 0.2082, 0.3729, 0.1542],

@@ -14,7 +14,7 @@ import stylesheet from "./app.css?url";
 import displayFont from "geist/fonts/geist-serif/GeistSerif-Square.woff2?url";
 import { ThemeProvider, themeColors } from "~/hooks/use-theme";
 import { LanguageProvider } from "~/hooks/use-language";
-import { defaultLanguage, detectLanguage, htmlLang } from "~/lib/i18n";
+import { defaultLanguage, detectLanguage, fontsHref, languages } from "~/lib/i18n";
 
 // Runs before first paint to apply the stored or system theme without a flash.
 const themeScript = `(function () {
@@ -36,10 +36,7 @@ export const links: Route.LinksFunction = () => [
     href: "https://fonts.gstatic.com",
     crossOrigin: "anonymous",
   },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500&display=swap",
-  },
+  { rel: "stylesheet", href: fontsHref("SC") },
   {
     rel: "preload",
     href: displayFont,
@@ -62,11 +59,11 @@ export function loader({ request }: Route.LoaderArgs) {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const data = useRouteLoaderData<typeof loader>("root");
-  const language = data?.language ?? defaultLanguage;
+  const language = languages[data?.language ?? defaultLanguage];
 
   return (
     <html
-      lang={htmlLang[language]}
+      lang={language.tag}
       className="dark bg-chatcn-bg"
       suppressHydrationWarning
     >
@@ -80,6 +77,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
         <Meta />
         <Links />
+        {"script" in language && <link rel="stylesheet" href={fontsHref(language.script)} />}
         {data?.trackPageviews && (
           <script defer src="https://a.ika.zip/kohakudama.js" data-site-id="7b994474e2b9" />
         )}

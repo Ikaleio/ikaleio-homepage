@@ -45,7 +45,7 @@ export function DubiasSection({
                 rel="noopener noreferrer"
                 className="hud-chip"
               >
-                lm.ikale.io
+                <span>lm.ikale.io</span>
                 <ArrowUpRight className="size-3.5" />
               </a>
               <a
@@ -54,11 +54,11 @@ export function DubiasSection({
                 rel="noopener noreferrer"
                 className="hud-chip"
               >
-                GitHub
+                <span>GitHub</span>
                 {stars !== null && (
                   <span className="flex items-center gap-1 tabular-nums">
                     <Star className="size-3" />
-                    {stars.toLocaleString("en-US")}
+                    <span>{stars.toLocaleString("en-US")}</span>
                   </span>
                 )}
                 <ArrowUpRight className="size-3.5" />

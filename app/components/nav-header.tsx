@@ -1,10 +1,25 @@
-import { Languages, Moon, Sun } from "lucide-react";
+import { Languages, Monitor, Moon, Sun } from "lucide-react";
+import { ChipMenu } from "~/components/chip-menu";
 import { useLanguage } from "~/hooks/use-language";
 import { useTheme } from "~/hooks/use-theme";
+import { type Language, languages } from "~/lib/i18n";
+
+const languageOptions = (Object.keys(languages) as Language[]).map((language) => ({
+  value: language,
+  name: languages[language].name,
+}));
+
+const themeIcons = { system: Monitor, light: Sun, dark: Moon };
 
 export function NavHeader() {
-  const { isDark, toggleTheme } = useTheme();
-  const { language, toggleLanguage } = useLanguage();
+  const { theme, setTheme } = useTheme();
+  const { language, setLanguage, t } = useLanguage();
+  const ThemeIcon = themeIcons[theme];
+  const themeOptions = [
+    { value: "system", name: t("themeSystem"), icon: <Monitor className="size-3.5" /> },
+    { value: "light", name: t("themeLight"), icon: <Sun className="size-3.5" /> },
+    { value: "dark", name: t("themeDark"), icon: <Moon className="size-3.5" /> },
+  ] as const;
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-chatcn-bg/80 backdrop-blur-sm">
@@ -15,23 +30,18 @@ export function NavHeader() {
         </a>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            className="hud-chip"
-            aria-label="Toggle language"
+          <ChipMenu
+            label={t("language")}
+            value={language}
+            options={languageOptions}
+            onChange={setLanguage}
           >
             <Languages className="size-3.5" />
-            {language === "zh" ? "EN" : "中"}
-          </button>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="hud-chip px-2"
-            aria-label="Toggle theme"
-          >
-            {isDark ? <Moon className="size-3.5" /> : <Sun className="size-3.5" />}
-          </button>
+            <span>{languages[language].name}</span>
+          </ChipMenu>
+          <ChipMenu label={t("theme")} value={theme} options={themeOptions} onChange={setTheme}>
+            <ThemeIcon className="size-3.5" />
+          </ChipMenu>
         </div>
       </div>
     </header>

@@ -453,10 +453,10 @@ export function DitherScene({
         strand.advance(hold(now, AHOGE_FPS));
         if (clear === "top") peek.feel(annoyed);
         peek.advance(time);
-        if (leftEar.isRubbed || rightEar.isRubbed) trackOnce("薅了耳朵");
-        if (annoyed) trackOnce("把她薅急眼");
-        if (strand.isFlipped) trackOnce("把呆毛扒拉到另一边");
-        if (peek.isOut) trackOnce("从页脚弹出来");
+        if (leftEar.isRubbed || rightEar.isRubbed) trackOnce("ear_rubbed");
+        if (annoyed) trackOnce("ika_annoyed");
+        if (strand.isFlipped) trackOnce("ahoge_flipped");
+        if (peek.isOut) trackOnce("ika_popped_out");
       }
       // In whole cells, so that she and what she pushes move together.
       const { scale } = placePicture(clear, size.width / size.height, imageAspect(image), cropTop, head);

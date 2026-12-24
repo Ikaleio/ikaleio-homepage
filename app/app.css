@@ -16,6 +16,17 @@
     --font-sans: "Noto Sans SC", system-ui, sans-serif;
 }
 
+/* Each script has its own forms of the same characters. */
+:root:lang(zh-TW) {
+    --font-display: "Geist Serif Square", "Noto Serif TC", "Noto Serif SC", serif;
+    --font-sans: "Noto Sans TC", "Noto Sans SC", system-ui, sans-serif;
+}
+:root:lang(ja) {
+    --font-display: "Geist Serif Square", "Noto Serif JP", "Noto Serif SC", serif;
+    --font-sans: "Noto Sans JP", "Noto Sans SC", system-ui, sans-serif;
+    word-break: auto-phrase;
+}
+
 @theme inline {
     --color-chatcn-bg: var(--chatcn-bg);
     --color-chatcn-bg-subtle: var(--chatcn-bg-subtle);
@@ -690,15 +701,6 @@
   }
 }
 
-/* Small uppercase label for section kickers and captions. */
-@utility hud-label {
-  font-size: 0.6875rem;
-  line-height: 1rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--chatcn-fg-subtle);
-}
-
 /* Square bordered link or button. */
 @utility hud-chip {
   display: inline-flex;
@@ -710,6 +712,10 @@
   font-size: 0.75rem;
   color: var(--chatcn-fg-muted);
   transition: color 150ms var(--chatcn-ease-out), border-color 150ms var(--chatcn-ease-out);
+  /* Labels are trimmed to the capitals, so that icons center on the letters. */
+  & span {
+    text-box: trim-both cap alphabetic;
+  }
   &:hover {
     border-color: var(--chatcn-accent);
     color: var(--chatcn-accent);
@@ -718,6 +724,40 @@
     outline: 2px solid var(--chatcn-accent);
     outline-offset: 2px;
   }
+}
+
+/* Menu under a chip, which is a popover. Browsers without anchors put it in the corner. */
+@utility hud-menu {
+  position-anchor: auto;
+  inset: 3.25rem 0.75rem auto auto;
+  top: calc(anchor(bottom, 2.75rem) + 0.5rem);
+  right: anchor(right, 0.75rem);
+  margin: 0;
+  min-width: 10rem;
+  padding-block: 0.25rem;
+  border: 1px solid var(--chatcn-border);
+  background: var(--chatcn-bg);
+  color: var(--chatcn-fg);
+  font-size: 0.8125rem;
+  opacity: 0;
+  translate: 0 -0.5rem;
+  transition: opacity 180ms var(--chatcn-ease-out), translate 180ms var(--chatcn-ease-out),
+    overlay 180ms allow-discrete, display 180ms allow-discrete;
+  &:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    @starting-style {
+      opacity: 0;
+      translate: 0 -0.5rem;
+    }
+  }
+}
+
+/* The page fades when its theme or language changes. Short, because it gets no clicks meanwhile. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+  animation-timing-function: ease-in-out;
 }
 
 /* CSS-only entrance: above-the-fold content stays in the SSR HTML and needs no hydration. */

@@ -5,62 +5,62 @@ import {
   useEffect,
   useState,
 } from "react";
+import { blend } from "~/lib/blend";
 
-type Theme = "light" | "dark";
+export type Theme = "system" | "light" | "dark";
 
 // Matches --chatcn-bg in app.css.
-export const themeColors: Record<Theme, string> = {
+export const themeColors = {
   light: "#f4ede1",
   dark: "#132548",
 };
 
+const SYSTEM_DARK = "(prefers-color-scheme: dark)";
+
 function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle("dark", theme === "dark");
+  const isDark = theme === "system" ? matchMedia(SYSTEM_DARK).matches : theme === "dark";
+  document.documentElement.classList.toggle("dark", isDark);
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", themeColors[theme]);
+    ?.setAttribute("content", themeColors[isDark ? "dark" : "light"]);
 }
 
 interface ThemeContextValue {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
-  isDark: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
+  const [theme, setThemeState] = useState<Theme>("system");
 
   useEffect(() => {
-    const stored = localStorage.getItem("theme") as Theme | null;
-    if (stored && (stored === "light" || stored === "dark")) {
-      setThemeState(stored);
-      applyTheme(stored);
-    } else {
-      const prefersDark = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      ).matches;
-      setThemeState(prefersDark ? "dark" : "light");
-      applyTheme(prefersDark ? "dark" : "light");
-    }
+    const stored = localStorage.getItem("theme");
+    const initial = stored === "light" || stored === "dark" ? stored : "system";
+    setThemeState(initial);
+    applyTheme(initial);
   }, []);
 
-  const setTheme = useCallback((t: Theme) => {
-    setThemeState(t);
-    localStorage.setItem("theme", t);
-    applyTheme(t);
-  }, []);
+  useEffect(() => {
+    if (theme !== "system") return;
+    const query = matchMedia(SYSTEM_DARK);
+    const follow = () => blend(() => applyTheme("system"));
+    query.addEventListener("change", follow);
+    return () => query.removeEventListener("change", follow);
+  }, [theme]);
 
-  const toggleTheme = useCallback(() => {
-    setTheme(theme === "dark" ? "light" : "dark");
-  }, [theme, setTheme]);
+  const setTheme = useCallback((next: Theme) => {
+    if (next === "system") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", next);
+    blend(() => {
+      setThemeState(next);
+      applyTheme(next);
+    });
+  }, []);
 
   return (
-    <ThemeContext.Provider
-      value={{ theme, setTheme, toggleTheme, isDark: theme === "dark" }}
-    >
+    <ThemeContext.Provider value={{ theme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

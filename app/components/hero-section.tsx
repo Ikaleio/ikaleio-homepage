@@ -5,7 +5,7 @@ import {
   useState,
 } from "react";
 import { motion, useAnimation } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Volume2 } from "lucide-react";
 import { siBun, siDocker, siReact, siRust, siTypescript } from "simple-icons";
 import { useLanguage } from "~/hooks/use-language";
 import { useMediaQuery } from "~/hooks/use-media-query";
@@ -15,6 +15,7 @@ import { DitherScene } from "~/components/dither-scene";
 import { DitherReveal } from "~/components/ui/chatcn/pro/dither-reveal";
 import { TextScramble } from "~/components/ui/chatcn/pro/text-scramble";
 import { ditherIn } from "~/lib/dither-in";
+import { sayName } from "~/lib/say-name";
 import { trackOnce } from "~/lib/track";
 
 const techStack = [siTypescript, siReact, siBun, siRust, siDocker];
@@ -224,7 +225,7 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
 }
 
 export function HeroSection() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const avatarControls = useAnimation();
   const [isSpinning, setIsSpinning] = useState(false);
   const [clickCount, setClickCount] = useState(0);
@@ -253,7 +254,7 @@ export function HeroSection() {
     // A third click turns the spin into the easter egg.
     if (!easterEggActiveRef.current) {
       avatarControls.set({ rotate: 0, y: 0 });
-      trackOnce("触发了头像旋转");
+      trackOnce("avatar_spun");
     }
     setIsSpinning(false);
   };
@@ -303,7 +304,7 @@ export function HeroSection() {
       return;
     }
 
-    trackOnce("砸烂全页面");
+    trackOnce("page_smashed");
     const targets = Array.from(
       main.querySelectorAll<HTMLElement>("[data-smash-target]")
     )
@@ -498,7 +499,23 @@ export function HeroSection() {
                 />
               </motion.div>
               <div className="text-sm leading-relaxed text-chatcn-fg-muted md:text-base md:leading-relaxed">
-                <p data-smash-target>{t("heroTitle")}</p>
+                {/* Trimmed to the capitals, so that the icon and the dot center on the letters. */}
+                <p
+                  data-smash-target
+                  className="flex h-[1lh] items-center gap-2 *:[text-box:trim-both_cap_alphabetic]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => sayName(language)}
+                    aria-label={`${t("heroListen")}: ${t("heroReading")}`}
+                    className="chatcn-focus -my-1.5 inline-flex cursor-pointer items-center gap-1.5 py-1.5 transition-colors hover:text-chatcn-accent"
+                  >
+                    <span className="[text-box:inherit]">{t("heroReading")}</span>
+                    <Volume2 aria-hidden className="size-3.5" />
+                  </button>
+                  <span aria-hidden className="size-[3px] bg-current" />
+                  <span>{t("heroTitle")}</span>
+                </p>
                 <p data-smash-target className="text-balance">
                   {t("heroBio")}
                 </p>
@@ -516,7 +533,7 @@ export function HeroSection() {
                     rel="noopener noreferrer"
                     className="hud-chip"
                   >
-                    {link.label}
+                    <span>{link.label}</span>
                     <ArrowUpRight className="size-3.5" />
                   </a>
                 ))}

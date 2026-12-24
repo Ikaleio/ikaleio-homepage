@@ -67,7 +67,7 @@ export function ContactSection() {
                   rel="noopener noreferrer"
                   className="hud-chip bg-chatcn-bg"
                 >
-                  {link.label}
+                  <span>{link.label}</span>
                   <ArrowUpRight className="size-3.5" />
                 </a>
               ))}

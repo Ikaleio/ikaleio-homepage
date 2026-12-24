@@ -79,6 +79,11 @@ export class Ear {
     return this.motion ? FLICK * this.motion.force * this.motion.swing(time - this.start) : 0;
   }
 
+  /** Whether it was rubbed back and forth, not just brushed in passing. */
+  get isRubbed() {
+    return this.rubs >= 2;
+  }
+
   /** Whether it was rubbed back and forth for too long, at a time on the clock of `brush`. */
   isAnnoyed(time: number) {
     return this.rubs >= PATIENCE && time - this.lastRub < ANNOYED_FOR;

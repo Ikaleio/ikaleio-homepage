@@ -3,81 +3,24 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { motion, useAnimation } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { siBun, siDocker, siReact, siRust, siTypescript } from "simple-icons";
 import { useLanguage } from "~/hooks/use-language";
+import { useMediaQuery } from "~/hooks/use-media-query";
+import { usePlate } from "~/hooks/use-plate";
 import { RiseIn } from "~/components/section-reveal";
 import { DitherScene } from "~/components/dither-scene";
 import { DitherReveal } from "~/components/ui/chatcn/pro/dither-reveal";
 import { TextScramble } from "~/components/ui/chatcn/pro/text-scramble";
 import { ditherIn } from "~/lib/dither-in";
+import { trackOnce } from "~/lib/track";
 
 const techStack = [siTypescript, siReact, siBun, siRust, siDocker];
 
-/** Phones get the tall picture. */
-const PHONE = "(width < 48rem)";
 /** Matches the `wide` variant in app.css: text beside the figure instead of below it. */
 const WIDE = "(min-width: 48rem) and (min-aspect-ratio: 5/4)";
-
-/** The two framings of the picture, with where its moving parts are and the perspective outside. */
-const PLATES = {
-  wide: {
-    src: "/images/hero-wide.webp?v=3",
-    stillSrc: "/images/hero-wide-still.webp?v=2",
-    maskSrc: "/images/hero-wide-mask.webp?v=4",
-    head: [0.5375, 0.2571, 0.2121],
-    ears: [
-      [0.4262, 0.2082, 0.3729, 0.1542],
-      [0.5967, 0.1607, 0.6358, 0.0733],
-    ],
-    ahoge: [
-      [0.7872, 0.1003], [0.7800, 0.0860], [0.7655, 0.0793], [0.7493, 0.0810],
-      [0.7345, 0.0879], [0.7212, 0.0975], [0.7097, 0.1092], [0.7016, 0.1235],
-    ],
-    scowl: {
-      mouth: [[0.8219, 0.4519], [0.8278, 0.4387], [0.8419, 0.4367], [0.8512, 0.4477]],
-      leftBrow: [[0.7198, 0.3393], [0.7751, 0.3522]],
-      rightBrow: [[0.8496, 0.3175], [0.8946, 0.2873]],
-    },
-    vanish: [1, 0.453],
-  },
-  tall: {
-    src: "/images/hero-tall.webp?v=2",
-    stillSrc: "/images/hero-tall-still.webp",
-    maskSrc: "/images/hero-tall-mask.webp?v=3",
-    head: [0.4596, 0.3849, 0.1385],
-    ears: [
-      [0.2146, 0.3554, 0.0962, 0.3213],
-      [0.5862, 0.3207, 0.6692, 0.2628],
-    ],
-    ahoge: [
-      [0.1793, 0.2899], [0.1735, 0.2812], [0.1639, 0.2769], [0.1534, 0.2770],
-      [0.1433, 0.2803], [0.1343, 0.2858], [0.1268, 0.2933], [0.1204, 0.3018],
-    ],
-    scowl: {
-      mouth: [[0.2094, 0.5122], [0.2131, 0.5035], [0.2222, 0.5020], [0.2285, 0.5091]],
-      leftBrow: [[0.1412, 0.4401], [0.1775, 0.4478]],
-      rightBrow: [[0.2256, 0.4241], [0.2546, 0.4037]],
-    },
-    vanish: [1.4, 0.52],
-  },
-} as const;
-
-/** Whether a media query matches, or null during SSR. */
-function useMediaQuery(query: string) {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = matchMedia(query);
-      list.addEventListener("change", onChange);
-      return () => list.removeEventListener("change", onChange);
-    },
-    () => matchMedia(query).matches,
-    () => null
-  );
-}
 
 const shardShapes = [
   { clip: "polygon(0 0, 50% 0, 56% 43%, 0 33%)", center: [25, 19] },
@@ -289,7 +232,7 @@ export function HeroSection() {
   const easterEggActiveRef = useRef(false);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const avatarRef = useRef<HTMLDivElement>(null);
-  const phone = useMediaQuery(PHONE);
+  const { phone, plate } = usePlate();
   const wide = useMediaQuery(WIDE);
 
   const handleDoubleClick = async () => {
@@ -307,8 +250,10 @@ export function HeroSection() {
         },
       },
     });
+    // A third click turns the spin into the easter egg.
     if (!easterEggActiveRef.current) {
       avatarControls.set({ rotate: 0, y: 0 });
+      trackOnce("触发了头像旋转");
     }
     setIsSpinning(false);
   };
@@ -358,6 +303,7 @@ export function HeroSection() {
       return;
     }
 
+    trackOnce("砸烂全页面");
     const targets = Array.from(
       main.querySelectorAll<HTMLElement>("[data-smash-target]")
     )
@@ -504,7 +450,6 @@ export function HeroSection() {
     { label: "GitHub", href: "https://github.com/Ikaleio" },
     { label: "Telegram", href: "https://t.me/Ikaleio" },
   ];
-  const plate = phone ? PLATES.tall : PLATES.wide;
 
   return (
     <section className="px-3 pt-14 md:px-6">
@@ -512,8 +457,6 @@ export function HeroSection() {
       <div className="dark relative flex min-h-[max(100svh-4.25rem,44rem)] flex-col bg-chatcn-bg text-chatcn-fg wide:min-h-[max(100svh-5rem,32rem)]">
         <DitherScene
           {...plate}
-          // Unknown during SSR, so that only the right picture loads.
-          src={phone === null ? undefined : plate.src}
           alt={t("heroImageAlt")}
           clear={wide ? "left" : "bottom"}
           cropTop={phone ? 0.23 : 0}

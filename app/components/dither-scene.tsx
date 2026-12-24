@@ -20,7 +20,9 @@ import {
   imageAspect,
 } from "~/lib/chatcn-pro-effects";
 import { Ear, type EarShape } from "~/lib/ear";
-import { type Point, Strand } from "~/lib/strand";
+import { HIDDEN, Peek } from "~/lib/peek";
+import { type Point, sharedStrand } from "~/lib/strand";
+import { trackOnce } from "~/lib/track";
 import { cn } from "~/lib/utils";
 
 /** Seconds the background takes to rise out of the paper. */
@@ -38,7 +40,7 @@ const EDGE_BAND = 8;
  * How fast the light outside passes, in heights of the eye above the ground per second, by the side
  * the text is on. With text on the left only the slow, far end of the window shows.
  */
-const TRAIN_SPEED = { left: 0.8, bottom: 0.35 };
+const TRAIN_SPEED = { left: 0.8, bottom: 0.35, top: 0.35 };
 /** How far the wind carries hair and ribbons one head radius away from the head, in head radii. */
 const WIND = 0.2;
 /** Frame rates of the parts that move in held frames. */
@@ -49,6 +51,10 @@ const AHOGE_FPS = 10;
 const CROP_RIGHT = 0.15;
 /** With text below, the column of the picture that stays centered when its sides are cut off. */
 const CENTER = 0.55;
+/** With text above, how large the radius of her head is at most, as a share of the box. */
+const HEAD_RADIUS = { height: 0.42, width: 0.36 };
+/** She stays out until the page is this far from its end, in CSS px. */
+const HIDE_AFTER = 200;
 
 const FRAGMENT = `${GLSL.luminance}${GLSL.bayer}${GLSL.simplex}${GLSL.hash}
 uniform sampler2D u_image;
@@ -61,7 +67,8 @@ uniform float u_cell;
 uniform float u_contrast;
 uniform vec2 u_scale;
 uniform vec2 u_offset;
-uniform float u_clearLeft;
+uniform float u_clearTop;
+uniform float u_clearBottom;
 uniform float u_pictureAspect;
 uniform vec2 u_vanish;
 uniform float u_trainSpeed;
@@ -70,6 +77,7 @@ uniform vec4 u_leftEar;
 uniform vec4 u_rightEar;
 uniform vec2 u_flick;
 uniform float u_annoyed;
+uniform float u_rise;
 uniform vec4 u_mouthA;
 uniform vec4 u_mouthB;
 uniform vec4 u_leftBrow;
@@ -188,15 +196,25 @@ void main() {
   }
 
   // Toward the text the picture thins out into bare ground: on the left the background alone,
-  // along a slant that leaves the lower corner to the bio; at the bottom the figure too.
+  // along a slant that leaves the lower corner to the bio; at the bottom the figure too; at the top
+  // all around the head.
   vec2 coarseUv = imageUv(coarse, u_cell);
-  float presence = u_clearLeft > 0.5
-    ? smoothstep(0.04, 0.28, coarseUv.x - 0.11 * uv.y)
-    : 1.0 - hem(uv.y);
+  float presence;
+  if (u_clearTop > 0.5) {
+    vec2 p = (coarseUv - u_head.xy) * vec2(u_pictureAspect, 1.0) / u_head.z;
+    presence = smoothstep(-1.15, -0.3, p.y) * (1.0 - smoothstep(1.8, 3.2, abs(p.x)));
+  } else if (u_clearBottom > 0.5) {
+    presence = 1.0 - hem(uv.y);
+  } else {
+    presence = smoothstep(0.04, 0.28, coarseUv.x - 0.11 * uv.y);
+  }
 
   // The figure layer: half-size cells, its edge thresholded by a Bayer matrix so it frays. Hair,
-  // ribbons and ears move over the still rest of it, each in held frames of its own.
+  // ribbons and ears move over the still rest of it, each in held frames of its own. Where she
+  // hides, all of it rises in whole cells in front of the background.
   vec2 fineUv = imageUv(fine, fineSize);
+  float rowHeight = u_cell / u_resolution.y * u_scale.y;
+  fineUv.y += floor(u_rise / rowHeight + 0.5) * rowHeight;
   vec2 looseUv = fineUv - wind(fineUv, u_ribbonTime, true);
   if (!onRibbons(looseUv)) looseUv = fineUv - wind(fineUv, u_hairTime, false)
     - flick(fineUv, u_leftEar, u_flick.x) - flick(fineUv, u_rightEar, u_flick.y);
@@ -213,7 +231,7 @@ void main() {
   float cellHeight = fineSize / u_resolution.y * u_scale.y;
   vec2 strand = ahoge(fineUv, cellHeight);
   figure = max(figure, strand.x);
-  if (u_clearLeft < 0.5) figure *= 1.0 - hem((fine.y + 0.5) * fineSize / u_resolution.y);
+  if (u_clearBottom > 0.5) figure *= 1.0 - hem((fine.y + 0.5) * fineSize / u_resolution.y);
   if (u_figure > 0.0 && figure > chatcnBayer(fine, 4)) {
     vec3 rgb = loose >= still * 0.5
       ? textureLod(u_image, looseUv, max(0.0, u_lod - 1.0)).rgb
@@ -260,17 +278,26 @@ function hold(time: number, rate: number) {
   return Math.floor(time * rate) / rate;
 }
 
-/** Where the picture leaves room for text. */
-type ClearSide = "left" | "bottom";
+/** Where the picture leaves room for text. With text on top, she hides behind the end of the page. */
+type ClearSide = "left" | "bottom" | "top";
 
 /** Places the picture so that image UV = box UV * scale + offset. */
 function placePicture(
   clear: ClearSide,
   boxAspect: number,
   pictureAspect: number,
-  cropTop: number
+  cropTop: number,
+  [headX, headY, headRadius]: readonly [number, number, number]
 ) {
   const across = boxAspect / pictureAspect;
+  if (clear === "top") {
+    // The head in the middle, hidden below the bottom edge down to its ears.
+    const down = headRadius / Math.min(HEAD_RADIUS.height, HEAD_RADIUS.width * boxAspect);
+    return {
+      scale: [down * across, down],
+      offset: [headX - (down * across) / 2, headY + HIDDEN * headRadius - down],
+    } as const;
+  }
   if (clear === "left") {
     // Full height, against the right edge.
     return { scale: [across, 1], offset: [1 - CROP_RIGHT - across, 0] } as const;
@@ -316,6 +343,8 @@ interface DitherSceneProps {
   saturation?: number;
   /** Background mark strength, 0 paper to 1 full ink. */
   quiet?: number;
+  /** With text on top, called with how far she has risen from hiding, in CSS px. */
+  onRise?: (distance: number) => void;
   className?: string;
 }
 
@@ -325,8 +354,9 @@ interface DitherSceneProps {
  * through 1 bit, 4 tones and color in finer cells. After that wind moves its hair and ribbons, its
  * ears twitch now and then, its outline shimmers, and every so often it re-scans through the same
  * steps. The pointer can flick the ears, which annoys her after a while, and push the ahoge around.
- * Drawn through the chatcn effect engine, so it pauses offscreen, in hidden tabs and under reduced
- * motion.
+ * With text on top only her ears show, until the page is scrolled hard past its end or she gets
+ * annoyed. Left alone she sneaks back. Drawn through the chatcn effect engine, so it pauses
+ * offscreen, in hidden tabs and under reduced motion.
  */
 export function DitherScene({
   src,
@@ -344,6 +374,7 @@ export function DitherScene({
   contrast = 1.15,
   saturation = 0.45,
   quiet = 0.5,
+  onRise,
   className,
 }: DitherSceneProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -365,7 +396,8 @@ export function DitherScene({
     return {
       leftEar: new Ear(ears[0], aspect, 4),
       rightEar: new Ear(ears[1], aspect, 12),
-      strand: new Strand(ahoge, [head[0] * aspect, head[1]]),
+      strand: sharedStrand(ahoge, [head[0] * aspect, head[1]]),
+      peek: new Peek(),
     };
   }, [image, ears, ahoge, head]);
   const ready =
@@ -413,13 +445,29 @@ export function DitherScene({
               ? 0.5
               : Math.max(0.01, Math.min((time - FIGURE_AT) / FIGURE_IN, 1));
       }
-      const { leftEar, rightEar, strand } = loose;
-      if (!settled) strand.advance(hold(time, AHOGE_FPS));
-      const [a, b, c, d, e, f, g, h] = strand.points;
+      const { leftEar, rightEar, strand, peek } = loose;
       const now = performance.now() / 1000;
+      const annoyed = leftEar.isAnnoyed(now) || rightEar.isAnnoyed(now);
+      if (!settled) {
+        // Scenes share the strand, so it runs on a clock that they share too.
+        strand.advance(hold(now, AHOGE_FPS));
+        if (clear === "top") peek.feel(annoyed);
+        peek.advance(time);
+        if (leftEar.isRubbed || rightEar.isRubbed) trackOnce("薅了耳朵");
+        if (annoyed) trackOnce("把她薅急眼");
+        if (strand.isFlipped) trackOnce("把呆毛扒拉到另一边");
+        if (peek.isOut) trackOnce("从页脚弹出来");
+      }
+      // In whole cells, so that she and what she pushes move together.
+      const { scale } = placePicture(clear, size.width / size.height, imageAspect(image), cropTop, head);
+      const pictureHeight = size.height / scale[1];
+      const rise = Math.round((peek.rise * head[2] * pictureHeight) / pixelSize) * pixelSize;
+      onRise?.(rise);
+      const [a, b, c, d, e, f, g, h] = strand.points;
       handle.setUniforms({
         u_flick: settled ? [0, 0] : [leftEar.bendAt(time), rightEar.bendAt(time)],
-        u_annoyed: leftEar.isAnnoyed(now) || rightEar.isAnnoyed(now),
+        u_annoyed: annoyed,
+        u_rise: rise / pictureHeight,
         u_ahogeA: [...a, ...b],
         u_ahogeB: [...c, ...d],
         u_ahogeC: [...e, ...f],
@@ -444,15 +492,20 @@ export function DitherScene({
     let last: Point | null = null;
     const locate = ({ clientX, clientY }: MouseEvent | Touch): Point => {
       const box = rootRef.current!.getBoundingClientRect();
-      const { scale, offset } = placePicture(clear, box.width / box.height, aspect, cropTop);
+      const { scale, offset } = placePicture(clear, box.width / box.height, aspect, cropTop, head);
       return [
         (((clientX - box.left) / box.width) * scale[0] + offset[0]) * aspect,
-        ((clientY - box.top) / box.height) * scale[1] + offset[1],
+        ((clientY - box.top) / box.height) * scale[1] + offset[1] + loose.peek.rise * head[2],
       ];
     };
     const isNearLoosePart = (point: Point) =>
       [loose.leftEar, loose.rightEar, loose.strand].some((part) => part.isNear(point));
     const onMove = (event: PointerEvent) => {
+      // Another scene may have the pointer, and it moves the same strand.
+      if (!hero.contains(event.target as Node)) {
+        if (last) onLeave();
+        return;
+      }
       const point = locate(event);
       hero.style.cursor = isNearLoosePart(point) ? "grab" : "";
       if (last) {
@@ -461,11 +514,13 @@ export function DitherScene({
         loose.rightEar.brush(last, point, time);
       }
       loose.strand.touch(point);
+      loose.peek.notice();
       last = point;
     };
-    // The mouse left the page, or a finger the screen.
+    // The mouse left the scene or the page, or a finger the screen.
     const onLeave = () => {
       last = null;
+      hero.style.cursor = "";
       loose.leftEar.release();
       loose.rightEar.release();
       loose.strand.release();
@@ -489,7 +544,52 @@ export function DitherScene({
       hero.removeEventListener("mousedown", onPress);
       hero.style.cursor = "";
     };
-  }, [ready, motion.reducedMotion, image, clear, cropTop, loose]);
+  }, [ready, motion.reducedMotion, image, clear, cropTop, head, loose]);
+
+  // Scrolling hard past the end of the page brings her out.
+  useEffect(() => {
+    if (!loose || motion.reducedMotion || clear !== "top") return;
+    const { peek } = loose;
+    const page = document.documentElement;
+    const distanceToEnd = () => page.scrollHeight - window.innerHeight - window.scrollY;
+    const isAtEnd = () => distanceToEnd() < 4;
+    let touchY: number | null = null;
+    const onWheel = (event: WheelEvent) => {
+      // Firefox counts a mouse wheel in lines.
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1;
+      peek.wheel(event.deltaY * unit, isAtEnd());
+    };
+    const onTouchStart = (event: TouchEvent) => {
+      // A finger on an ear is playing with it, not scrolling.
+      touchY = event.defaultPrevented ? null : event.touches[0].clientY;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (touchY === null) return;
+      const { clientY } = event.touches[0];
+      if (isAtEnd()) peek.push(1.5 * (touchY - clientY));
+      touchY = clientY;
+    };
+    const putBack = () => {
+      peek.reset();
+      onRise?.(0);
+    };
+    const onScroll = () => {
+      if (distanceToEnd() > HIDE_AFTER) peek.hide();
+      // Offscreen her clock stands still, so she would not get back by herself.
+      if (rootRef.current!.getBoundingClientRect().top > window.innerHeight) putBack();
+    };
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("scroll", onScroll);
+      putBack();
+    };
+  }, [loose, motion.reducedMotion, clear, onRise]);
 
   // Everything that changes only with the pictures, the box or the theme.
   useEffect(() => {
@@ -506,7 +606,8 @@ export function DitherScene({
       clear,
       width / height,
       imageAspect(image),
-      cropTop
+      cropTop,
+      head
     );
     const lod = (source: HTMLImageElement, footprint: number) =>
       coverLod(
@@ -544,7 +645,8 @@ export function DitherScene({
       u_trainSpeed: TRAIN_SPEED[clear],
       u_scale: scale,
       u_offset: offset,
-      u_clearLeft: clear === "left",
+      u_clearTop: clear === "top",
+      u_clearBottom: clear === "bottom",
       u_lod: lod(image, cell),
       u_stillLod: lod(still.image!, cell),
       u_maskLod: lod(mask.image!, EDGE_BAND * dpr),
@@ -571,9 +673,9 @@ export function DitherScene({
           aria-hidden
           className={cn(
             "absolute inset-0 size-full object-cover",
-            clear === "left"
-              ? "object-right mask-l-from-45% mask-l-to-75%"
-              : "mask-b-from-70%",
+            clear === "left" && "object-right mask-l-from-45% mask-l-to-75%",
+            clear === "bottom" && "mask-b-from-70%",
+            clear === "top" && "object-[50%_20%] mask-t-from-50%",
             unsupported ? "block" : "hidden forced-colors:block"
           )}
         />

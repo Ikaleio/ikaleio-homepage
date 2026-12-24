@@ -40,9 +40,11 @@ export default function Index() {
     <>
       <NavHeader />
       <main>
-        <HeroSection />
-        <DubiasSection stars={dubiasStars} fingerprints={fingerprints} />
-        <ProjectsSection repos={repos} />
+        <div data-pushed>
+          <HeroSection />
+          <DubiasSection stars={dubiasStars} fingerprints={fingerprints} />
+          <ProjectsSection repos={repos} />
+        </div>
         <ContactSection />
       </main>
     </>

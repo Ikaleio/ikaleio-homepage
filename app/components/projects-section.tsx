@@ -2,6 +2,7 @@ import { ArrowUpRight, Star } from "lucide-react";
 import { SectionReveal, RevealItem } from "~/components/section-reveal";
 import { useLanguage } from "~/hooks/use-language";
 import type { GitHubRepo } from "~/lib/github.server";
+import { cn } from "~/lib/utils";
 
 export function ProjectsSection({ repos }: { repos: GitHubRepo[] }) {
   const { t } = useLanguage();
@@ -9,59 +10,58 @@ export function ProjectsSection({ repos }: { repos: GitHubRepo[] }) {
   if (repos.length === 0) return null;
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-6 py-20 md:px-10">
+    <section className="mx-auto w-full max-w-6xl px-6 py-24 md:px-10 md:py-32">
       <SectionReveal>
-        <RevealItem className="mb-8">
-          <div data-smash-target>
-            <h2 className="font-display text-4xl font-medium">
-              {t("projectsTitle")}
-            </h2>
-            <p className="mt-2 text-sm text-chatcn-fg-muted">{t("projectsSubtitle")}</p>
-          </div>
+        <RevealItem className="mb-6">
+          <h2 data-smash-target className="font-display text-xl text-chatcn-fg-muted">
+            {t("projectsTitle")}
+          </h2>
         </RevealItem>
 
-        <div className="grid border-t border-l border-chatcn-border sm:grid-cols-2 lg:grid-cols-3">
-          {repos.map((repo, index) => (
-            <RevealItem key={repo.name} className="border-r border-b border-chatcn-border">
+        <div className="border-t border-chatcn-border">
+          {repos.map((repo) => (
+            <RevealItem key={repo.name} className="border-b border-chatcn-border">
               <a
                 data-smash-target
                 href={repo.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex h-full flex-col gap-3 p-5 transition-colors hover:bg-chatcn-bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-chatcn-accent"
+                className="group grid gap-x-10 gap-y-4 py-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chatcn-accent md:py-12 lg:grid-cols-[1fr_20rem] lg:items-center"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="truncate text-sm font-medium transition-colors group-hover:text-chatcn-accent">
-                    {repo.name}
-                  </h3>
-                  <span className="hud-label tabular-nums">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
-
-                {repo.description && (
-                  <p className="line-clamp-2 text-xs leading-relaxed text-chatcn-fg-muted">
-                    {repo.description}
-                  </p>
-                )}
-
-                <div className="mt-auto flex items-center gap-4 pt-2 text-xs text-chatcn-fg-subtle">
-                  {repo.language && (
-                    <span className="flex items-center gap-1.5">
-                      <span
-                        className="size-2"
-                        style={{ backgroundColor: repo.language.color ?? "currentColor" }}
-                      />
-                      {repo.language.name}
-                    </span>
+                <h3
+                  className={cn(
+                    "font-display text-[1.75rem] leading-tight wrap-anywhere transition-colors group-hover:text-chatcn-accent md:text-5xl",
+                    repo.archived && "text-chatcn-fg-subtle"
                   )}
-                  {repo.stars > 0 && (
-                    <span className="flex items-center gap-1 tabular-nums">
-                      <Star className="size-3" />
-                      {repo.stars}
-                    </span>
-                  )}
-                  <ArrowUpRight className="ms-auto size-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
+                >
+                  {repo.name}
+                </h3>
+
+                <div className="flex items-end gap-4">
+                  <div className="flex-1">
+                    {repo.description && (
+                      <p className="text-sm leading-relaxed text-pretty">{repo.description}</p>
+                    )}
+                    <div className="mt-2 flex items-center gap-4 text-xs text-chatcn-fg-muted">
+                      {repo.language && (
+                        <span className="flex items-center gap-1.5">
+                          <span
+                            className="size-2"
+                            style={{ backgroundColor: repo.language.color ?? "currentColor" }}
+                          />
+                          {repo.language.name}
+                        </span>
+                      )}
+                      {repo.stars > 0 && (
+                        <span className="flex items-center gap-1 tabular-nums">
+                          <Star className="size-3" />
+                          {repo.stars}
+                        </span>
+                      )}
+                      {repo.archived && <span>{t("projectArchived")}</span>}
+                    </div>
+                  </div>
+                  <ArrowUpRight className="size-5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
               </a>
             </RevealItem>

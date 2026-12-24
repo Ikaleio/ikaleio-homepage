@@ -50,6 +50,7 @@ export class Strand {
   private readonly up: number;
   /** -1 lies to the left of `up`, 1 to the right. */
   private side: number;
+  private readonly firstSide: number;
   private time = 0;
   /** Where the finger is, and where the pointer has moved since the last frame. */
   private finger: Point | null = null;
@@ -70,7 +71,12 @@ export class Strand {
       return { length: Math.hypot(dx, dy), rest: previous, turn: 0, speed: 0 };
     });
     this.length = this.segments.reduce((sum, { length }) => sum + length, 0);
-    this.side = Math.sign(previous - this.up);
+    this.side = this.firstSide = Math.sign(previous - this.up);
+  }
+
+  /** Whether it lies on the other side than it started on. */
+  get isFlipped() {
+    return this.side !== this.firstSide;
   }
 
   /** Whether a pointer at a point is meant for the strand. */
@@ -206,4 +212,13 @@ export class Strand {
       segment.rest = mirrored;
     }
   }
+}
+
+const strands = new WeakMap<readonly Point[], Strand>();
+
+/** The one strand that rests along these points, so that every picture of it shows the same state. */
+export function sharedStrand(rest: readonly Point[], headCenter: Point) {
+  let strand = strands.get(rest);
+  if (!strand) strands.set(rest, (strand = new Strand(rest, headCenter)));
+  return strand;
 }

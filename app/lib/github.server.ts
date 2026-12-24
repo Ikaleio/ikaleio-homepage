@@ -5,11 +5,12 @@ export interface GitHubRepo {
   description: string | null;
   url: string;
   stars: number;
+  archived: boolean;
   language: { name: string; color: string | null } | null;
 }
 
 export interface GitHubData {
-  /** Pinned repositories, without Dubias. */
+  /** Pinned repositories, without Dubias. Archived ones come last. */
   repos: GitHubRepo[];
   dubiasStars: number | null;
 }
@@ -24,6 +25,7 @@ interface GitHubResponse {
           description: string | null;
           url: string;
           stargazerCount: number;
+          isArchived: boolean;
           primaryLanguage: GitHubRepo["language"];
         }>;
       };
@@ -43,6 +45,7 @@ const QUERY = `
             description
             url
             stargazerCount
+            isArchived
             primaryLanguage { name color }
           }
         }
@@ -82,8 +85,10 @@ async function queryGitHub(): Promise<GitHubData> {
         description: repo.description,
         url: repo.url,
         stars: repo.stargazerCount,
+        archived: repo.isArchived,
         language: repo.primaryLanguage,
-      })),
+      }))
+      .sort((a, b) => Number(a.archived) - Number(b.archived)),
   };
 }
 

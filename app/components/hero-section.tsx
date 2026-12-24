@@ -225,7 +225,7 @@ function shatterElement(el: HTMLElement, avatarCenterX: number) {
 }
 
 export function HeroSection() {
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const avatarControls = useAnimation();
   const [isSpinning, setIsSpinning] = useState(false);
   const [clickCount, setClickCount] = useState(0);
@@ -506,7 +506,7 @@ export function HeroSection() {
                 >
                   <button
                     type="button"
-                    onClick={() => sayName(language)}
+                    onClick={sayName}
                     aria-label={`${t("heroListen")}: ${t("heroReading")}`}
                     className="chatcn-focus -my-1.5 inline-flex cursor-pointer items-center gap-1.5 py-1.5 transition-colors hover:text-chatcn-accent"
                   >

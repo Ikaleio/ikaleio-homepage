@@ -73,6 +73,7 @@ uniform float u_pictureAspect;
 uniform vec2 u_vanish;
 uniform float u_trainSpeed;
 uniform vec3 u_head;
+uniform vec2 u_ribbons;
 uniform vec4 u_leftEar;
 uniform vec4 u_rightEar;
 uniform vec2 u_flick;
@@ -133,7 +134,7 @@ vec2 wind(vec2 uv, float time, bool ribbon) {
 // Whether a place in the picture is right of the line where the ribbons begin.
 bool onRibbons(vec2 uv) {
   vec2 p = (uv - u_head.xy) * vec2(u_pictureAspect, 1.0) / u_head.z;
-  return p.y > 0.0 && p.x > 0.67 + 0.33 * p.y;
+  return p.y > 0.0 && p.x > u_ribbons.x + u_ribbons.y * p.y;
 }
 
 // How far a flicking ear has moved there: all of it turns about its root, so the tip goes farthest.
@@ -319,6 +320,11 @@ interface DitherSceneProps {
   maskSrc?: string;
   /** Center of the head and the radius within which its hair holds still, in picture UV and heights. */
   head: readonly [number, number, number];
+  /**
+   * The line that parts her hair from the ribbons beside it: how far right of the head's center it
+   * starts and how far it leans out on the way down, in head radii.
+   */
+  ribbons: readonly [number, number];
   /** The left and the right ear. */
   ears: readonly [EarShape, EarShape];
   /** Eight points along the ahoge at rest, from root to tip, in picture heights. */
@@ -363,6 +369,7 @@ export function DitherScene({
   stillSrc,
   maskSrc,
   head,
+  ribbons,
   ears,
   ahoge,
   scowl,
@@ -635,6 +642,7 @@ export function DitherScene({
       u_quiet: quiet,
       u_pictureAspect: imageAspect(image),
       u_head: head,
+      u_ribbons: ribbons,
       u_leftEar: ears[0],
       u_rightEar: ears[1],
       u_mouthA: [...scowl.mouth[0], ...scowl.mouth[1]],
@@ -652,7 +660,7 @@ export function DitherScene({
       u_maskLod: lod(mask.image!, EDGE_BAND * dpr),
     });
     clock.renderNow();
-  }, [ready, image, still.image, mask.image, size.width, size.height, colors, head, ears, scowl, vanish, clear, cropTop, pixelSize, contrast, saturation, quiet, clock]);
+  }, [ready, image, still.image, mask.image, size.width, size.height, colors, head, ribbons, ears, scowl, vanish, clear, cropTop, pixelSize, contrast, saturation, quiet, clock]);
 
   return (
     <div
